@@ -1,0 +1,299 @@
+type Pose = {
+  head: number; torso: number;
+  leftShoulder: number; leftElbow: number;
+  rightShoulder: number; rightElbow: number;
+  leftHip: number; rightHip: number;
+};
+type Keyframe = { id: string; frame: number; pose: Pose };
+type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[] };
+const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0 });
+const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }] };
+const STORAGE = "estudio-mirey.project.v1";
+const root = document.querySelector<HTMLDivElement>("#app");
+if (!root) throw new Error("No se encontró el contenedor principal.");
+root.innerHTML = `
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">M</div><div><strong>ESTUDIO MIREY</strong><small>ANIMATION WORKSPACE</small></div></div>
+    <div class="project-name"><input id="project-name" aria-label="Nombre del proyecto" value="Mi primera escena"><span id="save-state">Guardado local</span></div>
+    <div class="top-actions"><button id="undo" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" title="Rehacer (Ctrl+Y)">↷</button><button id="import">Importar</button><button id="export" class="primary">Exportar proyecto</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+  </header>
+  <main class="workspace">
+    <aside class="left-panel">
+      <div class="panel-heading"><span>ESCENA</span><button id="new-scene" title="Crear escena">＋</button></div>
+      <button class="scene-item active"><span class="scene-dot"></span><span><b>Escena 01</b><small>Personaje principal</small></span></button>
+      <div class="panel-heading layers-heading"><span>CAPAS</span><button id="add-layer" title="Añadir capa">＋</button></div>
+      <div class="layer-item selected"><span>◉</span><span>Personaje</span><small>Rig 2D</small></div>
+      <div class="layer-item"><span>▧</span><span>Fondo</span><small>Color</small></div>
+      <div class="left-tip"><b>Atajos</b><p>Espacio · Reproducir</p><p>Ctrl + Z · Deshacer</p><p>Ctrl + Y · Rehacer</p><p>Supr · Quitar clave</p></div>
+    </aside>
+    <section class="center">
+      <div class="viewport-toolbar"><div><b>VISOR</b><span id="selection-label">Personaje · Rig completo</span></div><div class="tools"><button class="tool active" title="Seleccionar y mover">↖</button><button class="tool" title="Mover">✥</button><button id="reset-view" title="Centrar vista">⌗</button><span class="zoom-label">100%</span></div></div>
+      <div class="stage-wrap"><canvas id="stage" aria-label="Visor interactivo de personaje 2D"></canvas><div class="stage-help">ARRASTRA LOS PUNTOS DE CONTROL PARA POSAR EL PERSONAJE</div><div class="stage-bottom"><span id="drag-status">Listo para editar</span><span>24 FPS · VISTA FRONTAL</span></div></div>
+      <section class="timeline">
+        <div class="timeline-head"><div><b>LÍNEA DE TIEMPO</b><span id="time-readout">00:00:00</span></div><div class="timeline-actions"><button id="add-key" class="key-button">＋ Fotograma clave</button><button id="delete-key" title="Eliminar fotograma clave">⌫</button></div></div>
+        <div class="transport"><button id="to-start" title="Ir al inicio">|◀</button><button id="play" class="play-button" title="Reproducir">▶</button><button id="to-end" title="Ir al final">▶|</button><span class="transport-divider"></span><label>FPS <b>24</b></label><label>Duración <input id="duration" type="number" min="24" max="2400" step="24" value="240"> f</label><span class="transport-spacer"></span><span id="frame-label">F 000</span></div>
+        <div class="ruler" id="ruler"><div class="ruler-ticks" id="ticks"></div></div>
+        <div class="track-area"><div class="track-name">Personaje</div><div class="track" id="track"><div class="playhead" id="playhead"></div></div></div>
+        <div class="scrub-row"><input id="scrubber" type="range" min="0" max="239" value="0" aria-label="Fotograma actual"><span id="total-frames">240 fotogramas</span></div>
+      </section>
+    </section>
+    <aside class="right-panel">
+      <div class="panel-heading"><span>INSPECTOR</span><span class="inspector-state">● ACTIVO</span></div>
+      <div class="inspector-section"><div class="section-title">TRANSFORMACIÓN</div><p class="muted">Selecciona una articulación en el visor o ajusta sus valores.</p>
+        <div class="control-group"><div class="control-label"><label for="head">Cabeza</label><output id="out-head">0°</output></div><input id="head" data-prop="head" type="range" min="-35" max="35" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="torso">Torso</label><output id="out-torso">0°</output></div><input id="torso" data-prop="torso" type="range" min="-25" max="25" value="0"></div>
+      </div>
+      <div class="inspector-section"><div class="section-title">BRAZO IZQUIERDO</div>
+        <div class="control-group"><div class="control-label"><label for="leftShoulder">Hombro</label><output id="out-leftShoulder">0°</output></div><input id="leftShoulder" data-prop="leftShoulder" type="range" min="-110" max="150" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="leftElbow">Codo</label><output id="out-leftElbow">0°</output></div><input id="leftElbow" data-prop="leftElbow" type="range" min="-5" max="145" value="0"></div>
+      </div>
+      <div class="inspector-section"><div class="section-title">BRAZO DERECHO</div>
+        <div class="control-group"><div class="control-label"><label for="rightShoulder">Hombro</label><output id="out-rightShoulder">0°</output></div><input id="rightShoulder" data-prop="rightShoulder" type="range" min="-150" max="110" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="rightElbow">Codo</label><output id="out-rightElbow">0°</output></div><input id="rightElbow" data-prop="rightElbow" type="range" min="-5" max="145" value="0"></div>
+      </div>
+      <div class="inspector-section"><div class="section-title">PIERNAS</div>
+        <div class="control-group"><div class="control-label"><label for="leftHip">Cadera izquierda</label><output id="out-leftHip">0°</output></div><input id="leftHip" data-prop="leftHip" type="range" min="-65" max="65" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="rightHip">Cadera derecha</label><output id="out-rightHip">0°</output></div><input id="rightHip" data-prop="rightHip" type="range" min="-65" max="65" value="0"></div>
+      </div>
+      <div class="inspector-footer"><button id="neutral-pose">Restablecer pose</button><p>Los cambios se guardan al crear una clave.</p></div>
+    </aside>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>`;
+const css = document.createElement("style");
+css.textContent = `
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root{font-family:'DM Sans',sans-serif;color:#e9e8e2;background:#171714;font-synthesis:none;--bg:#171714;--panel:#1d1e1b;--line:#30312c;--muted:#85877f;--accent:#d69a6c;--accent2:#edc09a}*{box-sizing:border-box}body{margin:0;min-width:360px;min-height:100vh}.app-shell{height:100vh;min-height:680px;display:flex;flex-direction:column;background:var(--bg)}button,input{font:inherit}button{cursor:pointer;color:inherit}.topbar{height:66px;flex-shrink:0;display:flex;align-items:center;gap:26px;padding:0 20px;border-bottom:1px solid var(--line);background:#1b1c19}.brand{display:flex;align-items:center;gap:10px;min-width:205px}.brand-mark{width:34px;height:34px;border:1px solid #76543d;color:var(--accent2);display:grid;place-items:center;font:700 19px Georgia;border-radius:8px}.brand strong{display:block;font:800 12px Manrope;letter-spacing:.14em}.brand small{display:block;font:9px 'DM Mono';color:var(--muted);letter-spacing:.1em;margin-top:3px}.project-name{display:flex;align-items:center;gap:10px;flex:1}.project-name input{width:min(240px,35vw);background:transparent;border:0;color:#e9e8e2;font:600 13px Manrope;outline:none}.project-name span{font:9px 'DM Mono';color:#8e9d83}.top-actions{display:flex;gap:7px}.top-actions button,.timeline button,.panel-heading button,.tools button,.inspector-footer button{border:1px solid var(--line);background:#242520;border-radius:5px;padding:7px 10px;font-size:11px}.top-actions button:first-child,.top-actions button:nth-child(2){font-size:17px;padding:3px 10px;color:#c4c2b9}.top-actions .primary{background:var(--accent);border-color:var(--accent);color:#211a14;font-weight:700}.workspace{display:grid;grid-template-columns:205px minmax(400px,1fr) 265px;min-height:0;flex:1}.left-panel,.right-panel{background:#1b1c19;min-width:0;overflow:auto}.left-panel{border-right:1px solid var(--line);padding:18px 12px}.right-panel{border-left:1px solid var(--line);padding:18px 14px}.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:0 5px 13px;color:#a7a79e;font:500 10px 'DM Mono';letter-spacing:.13em}.panel-heading button{padding:3px 8px;color:var(--accent2)}.scene-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 9px;border:1px solid #554231;background:#29251f;border-radius:6px;text-align:left}.scene-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}.scene-item b,.scene-item small{display:block}.scene-item b{font-size:11px;font-weight:600}.scene-item small{font-size:9px;color:var(--muted);margin-top:3px}.layers-heading{margin-top:28px}.layer-item{height:36px;display:flex;align-items:center;gap:9px;padding:0 9px;color:#c4c3bb;font-size:11px;border-radius:4px}.layer-item.selected{background:#2a2b25}.layer-item>span:first-child{color:var(--accent2)}.layer-item small{margin-left:auto;color:#777970;font:9px 'DM Mono'}.left-tip{border-top:1px solid var(--line);margin-top:28px;padding:14px 6px;color:var(--muted);font-size:10px}.left-tip b{color:#c9c7bd;font-size:11px}.left-tip p{margin:9px 0}.center{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport-toolbar{height:47px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:0 16px;border-bottom:1px solid var(--line)}.viewport-toolbar>div:first-child{display:flex;align-items:center;gap:12px}.viewport-toolbar b,.timeline-head b{font:500 10px 'DM Mono';letter-spacing:.13em;color:#c8c6bc}.viewport-toolbar span{font-size:10px;color:var(--muted)}.tools{display:flex;align-items:center;gap:5px}.tools button{padding:4px 8px;color:#aaa99f}.tools button.active{border-color:#8a6347;color:var(--accent2)}.tools .zoom-label{font:9px 'DM Mono';padding-left:6px}.stage-wrap{flex:1;min-height:250px;position:relative;overflow:hidden;background-color:#262721;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:28px 28px}.stage-wrap:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#45443b55,transparent 65%);pointer-events:none}#stage{width:100%;height:100%;display:block;position:relative;touch-action:none}.stage-help{position:absolute;left:16px;top:14px;color:#8d8d80;font:9px 'DM Mono';letter-spacing:.09em;pointer-events:none}.stage-bottom{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;color:#85867c;font:9px 'DM Mono';pointer-events:none}.timeline{height:240px;flex-shrink:0;border-top:1px solid var(--line);background:#1b1c19;display:flex;flex-direction:column}.timeline-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}.timeline-head>div:first-child{display:flex;align-items:center;gap:12px}.timeline-head span{font:10px 'DM Mono';color:var(--accent2)}.timeline-actions{display:flex;gap:6px}.timeline-actions button{padding:5px 9px}.timeline-actions .key-button{background:#725139;border-color:#916b4c;color:#fff0df}.transport{height:38px;border-top:1px solid #2b2c26;display:flex;align-items:center;gap:7px;padding:0 14px}.transport button{padding:4px 8px;font-size:10px}.transport .play-button{background:var(--accent);border-color:var(--accent);color:#241b14;min-width:28px}.transport-divider{height:18px;border-left:1px solid var(--line);margin:0 6px}.transport label{font:9px 'DM Mono';color:var(--muted)}.transport label b{color:#d3d0c4}.transport input{width:48px;background:#262720;border:1px solid #393a33;color:#eee;padding:3px;font:10px 'DM Mono'}.transport-spacer{flex:1}.transport>span:last-child{font:10px 'DM Mono';color:var(--accent2)}.ruler{height:28px;margin-left:91px;position:relative;border-top:1px solid #292a25;border-bottom:1px solid #292a25;overflow:hidden}.ruler-ticks{height:100%;position:relative}.tick{position:absolute;top:0;height:100%;border-left:1px solid #55564c;padding:3px 0 0 4px;color:#929387;font:8px 'DM Mono'}.track-area{height:44px;display:flex;border-bottom:1px solid #292a25}.track-name{width:91px;flex-shrink:0;display:flex;align-items:center;padding-left:14px;color:#c5c3b8;font-size:10px}.track{position:relative;flex:1;background:#23241e;border-left:1px solid #35362f}.key-dot{position:absolute;top:12px;width:13px;height:13px;transform:translateX(-50%) rotate(45deg);background:var(--accent);border:2px solid #f4d3b3;border-radius:2px;z-index:2;padding:0}.key-dot.selected{background:#fff0d8;box-shadow:0 0 0 4px #d69a6c33}.playhead{position:absolute;top:-70px;bottom:-1px;left:0;width:1px;background:#f0c09b;z-index:3;pointer-events:none}.playhead:before{content:"";position:absolute;top:0;left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #f0c09b}.scrub-row{display:flex;align-items:center;gap:12px;padding:7px 14px 0 91px}.scrub-row input{width:100%;accent-color:var(--accent);height:12px}.scrub-row span{white-space:nowrap;color:#85867c;font:9px 'DM Mono'}.inspector-state{color:#8ea27d;font-size:9px}.inspector-section{border-top:1px solid var(--line);padding:14px 3px}.section-title{color:#c5c3b8;font:500 9px 'DM Mono';letter-spacing:.12em;margin-bottom:11px}.muted{color:#83847b;font-size:10px;line-height:1.45;margin:0 0 14px}.control-group{margin:12px 0}.control-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.control-label label{color:#cfcdc2;font-size:10px}.control-label output{color:var(--accent2);font:10px 'DM Mono'}.control-group input{width:100%;height:13px;accent-color:var(--accent);cursor:pointer}.inspector-footer{border-top:1px solid var(--line);padding-top:13px}.inspector-footer button{width:100%;color:#e0c1a4}.inspector-footer p{font-size:9px;color:#77796f;line-height:1.4}#toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:#32342c;border:1px solid #555747;color:#e8e5d9;border-radius:6px;padding:9px 14px;font-size:11px;opacity:0;transition:.2s;pointer-events:none;z-index:10}#toast.show{opacity:1;transform:translate(-50%,0)}button:hover{filter:brightness(1.15)}@media(max-width:1000px){.workspace{grid-template-columns:160px minmax(350px,1fr) 230px}.brand{min-width:170px}.left-panel{padding:14px 8px}.right-panel{padding:14px 10px}}@media(max-width:760px){.app-shell{height:auto;min-height:100vh}.topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:10px;gap:10px}.brand{min-width:0;flex:1}.project-name{order:3;flex-basis:100%}.top-actions button{font-size:9px;padding:6px}.workspace{display:flex;flex-direction:column}.left-panel{display:none}.center{min-height:650px}.stage-wrap{height:420px;flex:none}.timeline{height:220px}.right-panel{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:1/-1}.inspector-section{padding:12px 3px}.stage-bottom{font-size:8px}}@media(max-width:430px){.right-panel{grid-template-columns:1fr}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:auto}.top-actions{gap:4px}.top-actions button{padding:5px 7px}.timeline-head{padding:0 8px}.transport{padding:0 8px}.scrub-row{padding-left:8px}.ruler{margin-left:0}.track-name{display:none}.track{border-left:0}}
+`;
+document.head.append(css);
+
+const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
+const ctx = canvas.getContext("2d")!;
+const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+let project: Project = loadProject();
+let frame = 0, playing = false, raf = 0, lastTime = 0, accumulator = 0;
+let pose: Pose = evaluate(frame);
+let selectedKey = "";
+let drag: "left" | "right" | null = null;
+let undoStack: string[] = [], redoStack: string[] = [];
+let toastTimer = 0;
+
+function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
+function loadProject(): Project {
+  try {
+    const raw = localStorage.getItem(STORAGE);
+    if (raw) { const p = JSON.parse(raw) as Project; if (validProject(p)) return p; }
+  } catch { /* A damaged local save must not prevent opening the editor. */ }
+  return clone(initial);
+}
+function validProject(p: Project): boolean {
+  return !!p && p.schema === 1 && p.fps === 24 && typeof p.name === "string"
+    && Number.isInteger(p.duration) && p.duration >= 24 && p.duration <= 2400
+    && Array.isArray(p.keyframes) && p.keyframes.length > 0
+    && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
+      && k.frame >= 0 && k.frame < p.duration && k.pose
+      && Object.values(k.pose).length === 8
+      && Object.values(k.pose).every(v => Number.isFinite(v)));
+}
+function saveLocal() {
+  try { localStorage.setItem(STORAGE, JSON.stringify(project)); $("span#save-state").textContent = "Guardado local"; }
+  catch { $("span#save-state").textContent = "No se pudo guardar"; notify("No hay espacio disponible para guardar localmente."); }
+}
+function snapshot() { undoStack.push(JSON.stringify(project)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; }
+function restore(raw: string) { project = JSON.parse(raw) as Project; frame = Math.min(frame, project.duration - 1); pose = evaluate(frame); syncUI(); saveLocal(); draw(); }
+function undo() { const old = undoStack.pop(); if (!old) return; redoStack.push(JSON.stringify(project)); restore(old); notify("Cambio deshecho."); }
+function redo() { const next = redoStack.pop(); if (!next) return; undoStack.push(JSON.stringify(project)); restore(next); notify("Cambio restaurado."); }
+function notify(message: string) { const el = $("div#toast"); el.textContent = message; el.classList.add("show"); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el.classList.remove("show"), 1900); }
+function sortedKeys() { return [...project.keyframes].sort((a,b) => a.frame - b.frame); }
+function evaluate(at: number): Pose {
+  const keys = sortedKeys();
+  if (at <= keys[0].frame) return clone(keys[0].pose);
+  const last = keys[keys.length - 1];
+  if (at >= last.frame) return clone(last.pose);
+  const rightIndex = keys.findIndex(k => k.frame >= at);
+  const a = keys[rightIndex - 1], b = keys[rightIndex];
+  const t = (at - a.frame) / (b.frame - a.frame);
+  const result = neutral();
+  (Object.keys(result) as (keyof Pose)[]).forEach(k => { result[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * t; });
+  return result;
+}
+function keyAt(at: number) { return project.keyframes.find(k => k.frame === at); }
+function setFrame(next: number) { frame = Math.max(0, Math.min(project.duration - 1, Math.round(next))); pose = evaluate(frame); syncUI(); draw(); }
+function setPoseValue(prop: keyof Pose, value: number) {
+  pose = { ...pose, [prop]: value };
+  const input = $<HTMLInputElement>("#" + prop); input.value = String(Math.round(value * 10) / 10);
+  $("#out-" + prop).textContent = Math.round(value) + "°";
+  draw();
+}
+function addKey() {
+  snapshot();
+  const existing = keyAt(frame);
+  if (existing) { existing.pose = clone(pose); selectedKey = existing.id; }
+  else { const key = { id: "key-" + crypto.randomUUID(), frame, pose: clone(pose) }; project.keyframes.push(key); selectedKey = key.id; }
+  saveLocal(); renderTimeline(); notify("Fotograma clave guardado en " + frame + ".");
+}
+function removeKey() {
+  const key = keyAt(frame);
+  if (!key) { notify("No hay un fotograma clave en este punto."); return; }
+  if (project.keyframes.length === 1) { notify("El proyecto debe conservar al menos una clave."); return; }
+  snapshot(); project.keyframes = project.keyframes.filter(k => k.id !== key.id); selectedKey = "";
+  pose = evaluate(frame); saveLocal(); syncUI(); renderTimeline(); draw(); notify("Fotograma clave eliminado.");
+}
+function syncUI() {
+  $("input#project-name").value = project.name;
+  $("input#duration").value = String(project.duration);
+  $("input#scrubber").max = String(project.duration - 1);
+  $("input#scrubber").value = String(frame);
+  $("span#frame-label").textContent = "F " + String(frame).padStart(3,"0");
+  $("span#time-readout").textContent = timecode(frame);
+  $("span#total-frames").textContent = project.duration + " fotogramas";
+  (Object.keys(pose) as (keyof Pose)[]).forEach(k => {
+    const input = $<HTMLInputElement>("#" + k); input.value = String(pose[k]);
+    $("#out-" + k).textContent = Math.round(pose[k]) + "°";
+  });
+  $("span#drag-status").textContent = drag ? "Moviendo articulación…" : "Listo para editar";
+}
+function timecode(f: number) { const total = Math.floor(f / 24); return "00:" + String(Math.floor(total/60)).padStart(2,"0") + ":" + String(total%60).padStart(2,"0") + ":" + String(f%24).padStart(2,"0"); }
+function renderTimeline() {
+  const track = $("div#track"); track.querySelectorAll(".key-dot").forEach(n => n.remove());
+  project.keyframes.forEach(k => {
+    const button = document.createElement("button"); button.className = "key-dot" + (k.id === selectedKey ? " selected" : "");
+    button.style.left = (k.frame / Math.max(1, project.duration - 1) * 100) + "%"; button.title = "Fotograma " + k.frame;
+    button.setAttribute("aria-label", "Ir al fotograma clave " + k.frame);
+    button.addEventListener("click", () => { selectedKey = k.id; setFrame(k.frame); renderTimeline(); }); track.append(button);
+  });
+  const playhead = $("div#playhead"); playhead.style.left = (frame / Math.max(1, project.duration - 1) * 100) + "%";
+  const ticks = $("div#ticks"); ticks.innerHTML = "";
+  const step = project.duration > 480 ? 48 : 24;
+  for (let f=0; f<project.duration; f+=step) { const tick=document.createElement("div");tick.className="tick";tick.style.left=(f/Math.max(1,project.duration-1)*100)+"%";tick.textContent=(f/24).toFixed(0)+"s";ticks.append(tick); }
+}
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(rect.width*dpr)); canvas.height = Math.max(1, Math.round(rect.height*dpr)); draw();
+}
+type Point = { x:number; y:number };
+const origin = { x: 450, y: 380 };
+function armPoints(side: -1|1, shoulder: number, elbow: number) {
+  const sx = origin.x + side*48, sy = origin.y - 110;
+  const a = side * shoulder;
+  const ex = sx + side * Math.sin(a) * 78, ey = sy + Math.cos(a) * 78;
+  const b = a + side * elbow;
+  const wx = ex + side * Math.sin(b) * 68, wy = ey + Math.cos(b) * 68;
+  return { shoulder:{x:sx,y:sy}, elbow:{x:ex,y:ey}, wrist:{x:wx,y:wy} };
+}
+function drawLimb(a: Point,b: Point,width:number,color:string) {
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width;ctx.lineCap="round";ctx.strokeStyle="#28251f";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width-4;ctx.lineCap="round";ctx.strokeStyle=color;ctx.stroke();
+}
+function circle(p:Point,r:number,color:string) {ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+function draw() {
+  const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),scale=Math.min(rect.width/900,rect.height/640);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+  const ox=(rect.width-900*scale)/2,oy=(rect.height-640*scale)/2;ctx.translate(ox,oy);ctx.scale(scale,scale);
+  // Ground and shadow
+  ctx.fillStyle="#aaa18c";ctx.beginPath();ctx.ellipse(450,590,94,12,0,0,Math.PI*2);ctx.fill();
+  // Legs with independent hip pivots
+  for (const side of [-1,1] as const) {
+    const hip={x:origin.x+side*22,y:origin.y+10},angle=side===-1?pose.leftHip:pose.rightHip;
+    const knee={x:hip.x+side*Math.sin(angle*Math.PI/180)*64,y:hip.y+Math.cos(angle*Math.PI/180)*64};
+    const ankle={x:knee.x+side*Math.sin(angle*Math.PI/180)*62,y:knee.y+Math.cos(angle*Math.PI/180)*62};
+    drawLimb(hip,knee,29,"#3b3935");circle(knee,12,"#b17d5c");drawLimb(knee,ankle,23,"#383632");
+    ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(ankle.x-17,ankle.y-2,39,13,6);ctx.fill();
+  }
+  // Torso pivot, silhouette
+  ctx.save();ctx.translate(origin.x,origin.y-110);ctx.rotate(pose.torso*Math.PI/180);
+  ctx.beginPath();ctx.moveTo(-48,-15);ctx.quadraticCurveTo(-63,-80,-45,-145);ctx.quadraticCurveTo(0,-163,45,-145);ctx.quadraticCurveTo(63,-80,48,-15);ctx.quadraticCurveTo(0,4,-48,-15);ctx.fillStyle="#35332e";ctx.fill();ctx.lineWidth=4;ctx.strokeStyle="#28251f";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-20,-147);ctx.lineTo(0,-120);ctx.lineTo(20,-147);ctx.strokeStyle="#5b554a";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  // Arms
+  const left=armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180);
+  const right=armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180);
+  for (const arm of [left,right]) { drawLimb(arm.shoulder,arm.elbow,23,"#b98260");circle(arm.elbow,11,"#b98260");drawLimb(arm.elbow,arm.wrist,19,"#b98260");circle(arm.wrist,9,"#d39b77"); }
+  // Neck and head
+  ctx.fillStyle="#b98260";ctx.fillRect(438,208,24,35);
+  ctx.save();ctx.translate(450,170);ctx.rotate(pose.head*Math.PI/180);
+  ctx.beginPath();ctx.ellipse(0,0,39,48,0,0,Math.PI*2);ctx.fillStyle="#bd8968";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#28251f";ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,-25,40,28,0,Math.PI,Math.PI*2);ctx.fillStyle="#211e1b";ctx.fill();
+  for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(i*10,-42-Math.abs(i)*2,10,0,Math.PI*2);ctx.fill();}
+  circle({x:-13,y:-2},2.8,"#27221e");circle({x:13,y:-2},2.8,"#27221e");
+  ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  // Interactive controls
+  const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist}];
+  handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
+  // Joint markers
+  [left.shoulder,right.shoulder,left.elbow,right.elbow].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle="#e8c7a7";ctx.fill();});
+}
+function pointerPoint(e:PointerEvent):Point {
+  const rect=canvas.getBoundingClientRect(),scale=Math.min(rect.width/900,rect.height/640);
+  return {x:((e.clientX-rect.left)-(rect.width-900*scale)/2)/scale,y:((e.clientY-rect.top)-(rect.height-640*scale)/2)/scale};
+}
+function solveDraggedArm(side:"left"|"right",target:Point) {
+  const sign=side==="right"?1:-1,shoulder=side==="right"?pose.rightShoulder:pose.leftShoulder,elbow=side==="right"?pose.rightElbow:pose.leftElbow;
+  const rootPoint={x:origin.x+sign*48,y:origin.y-110};
+  const dx=sign*(target.x-rootPoint.x),dy=target.y-rootPoint.y,d=Math.max(1,Math.min(145,Math.hypot(dx,dy)));
+  const base=Math.atan2(dx,dy),cos=Math.max(-1,Math.min(1,(78*78+d*d-68*68)/(2*78*d))),alpha=Math.acos(cos);
+  const options=[base-alpha,base+alpha].map(a=>{
+    const ex=78*Math.sin(a),ey=78*Math.cos(a),lower=Math.atan2(dx-ex,dy-ey),bend=lower-a;
+    const sh=Math.max(-1.9,Math.min(1.9,a*sign)),el=Math.max(-.08,Math.min(2.5,bend*sign));
+    const score=Math.abs(sh-shoulder*Math.PI/180)+Math.abs(el-elbow*Math.PI/180);
+    return {sh,el,score};
+  }).sort((a,b)=>a.score-b.score);
+  const best=options[0];
+  if(side==="right"){pose.rightShoulder=best.sh*180/Math.PI;pose.rightElbow=best.el*180/Math.PI;}
+  else {pose.leftShoulder=best.sh*180/Math.PI;pose.leftElbow=best.el*180/Math.PI;}
+  syncUI();draw();
+}
+canvas.addEventListener("pointerdown",e=>{
+  const p=pointerPoint(e),l=armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180).wrist,r=armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180).wrist;
+  const dl=Math.hypot(p.x-l.x,p.y-l.y),dr=Math.hypot(p.x-r.x,p.y-r.y);
+  if(Math.min(dl,dr)>28)return;drag=dl<dr?"left":"right";canvas.setPointerCapture(e.pointerId);$("span#drag-status").textContent="Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
+});
+canvas.addEventListener("pointermove",e=>{if(drag)solveDraggedArm(drag,pointerPoint(e));});
+function endDrag(){if(drag){drag=null;$("span#drag-status").textContent="Pose modificada · crea una clave para guardarla";draw();}}
+canvas.addEventListener("pointerup",endDrag);canvas.addEventListener("pointercancel",endDrag);
+function playTick(now:number) {
+  if(!playing)return;if(!lastTime)lastTime=now;accumulator+=Math.min(100,now-lastTime);lastTime=now;
+  while(accumulator>=1000/24){frame=(frame+1)%project.duration;accumulator-=1000/24;}
+  pose=evaluate(frame);syncUI();renderTimeline();draw();raf=requestAnimationFrame(playTick);
+}
+function togglePlay(){playing=!playing;$("button#play").textContent=playing?"Ⅱ":"▶";if(playing){lastTime=0;accumulator=0;raf=requestAnimationFrame(playTick);}else cancelAnimationFrame(raf);}
+function exportProject() {
+  const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=(project.name.trim().replace(/[^a-z0-9-_]+/gi,"-")||"proyecto")+".mirey.json";a.click();URL.revokeObjectURL(url);notify("Proyecto exportado.");
+}
+function importProject(file:File) {
+  const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result)) as Project;if(!validProject(parsed))throw new Error("El archivo no es un proyecto Mirey válido.");snapshot();project=parsed;frame=0;pose=evaluate(0);selectedKey="";saveLocal();syncUI();renderTimeline();draw();notify("Proyecto importado correctamente.");}catch(err){notify(err instanceof Error?err.message:"No se pudo importar el archivo.");}};reader.readAsText(file);
+}
+// Inspector controls update the live pose; a keyframe makes the edit part of the animation.
+document.querySelectorAll<HTMLInputElement>("[data-prop]").forEach(input=>{
+  input.addEventListener("input",()=>{const prop=input.dataset.prop as keyof Pose;setPoseValue(prop,Number(input.value));});
+});
+$("button#add-key").addEventListener("click",addKey);
+$("button#delete-key").addEventListener("click",removeKey);
+$("button#play").addEventListener("click",togglePlay);
+$("button#to-start").addEventListener("click",()=>{toggleStop();setFrame(0);});
+$("button#to-end").addEventListener("click",()=>{toggleStop();setFrame(project.duration-1);});
+$("input#scrubber").addEventListener("input",e=>{toggleStop();setFrame(Number((e.currentTarget as HTMLInputElement).value));});
+function toggleStop(){if(playing)togglePlay();}
+$("button#undo").addEventListener("click",undo);$("button#redo").addEventListener("click",redo);
+$("button#neutral-pose").addEventListener("click",()=>{pose=neutral();syncUI();draw();notify("Pose neutral preparada. Guarda una clave para conservarla.");});
+$("button#export").addEventListener("click",exportProject);
+$("button#import").addEventListener("click",()=>$<HTMLInputElement>("#file").click());
+$("input#file").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;if(input.files?.[0])importProject(input.files[0]);input.value="";});
+$("input#project-name").addEventListener("change",e=>{snapshot();project.name=(e.currentTarget as HTMLInputElement).value.trim()||"Proyecto sin nombre";saveLocal();});
+$("input#duration").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;const duration=Math.max(24,Math.min(2400,Math.round(Number(input.value)/24)*24));snapshot();project.duration=duration;project.keyframes=project.keyframes.filter(k=>k.frame<duration);if(!project.keyframes.length)project.keyframes=[{id:"kf-0",frame:0,pose:neutral()}];frame=Math.min(frame,duration-1);pose=evaluate(frame);syncUI();renderTimeline();saveLocal();});
+$("button#reset-view").addEventListener("click",()=>{resizeCanvas();notify("Vista centrada.");});
+$("button#new-scene").addEventListener("click",()=>notify("La escena actual está lista. La gestión de escenas múltiples se añadirá después de consolidar el editor."));
+$("button#add-layer").addEventListener("click",()=>notify("La capa de personaje y fondo ya están disponibles."));
+window.addEventListener("keydown",e=>{
+  const target=e.target as HTMLElement;if(target instanceof HTMLInputElement||target instanceof HTMLSelectElement||target.isContentEditable)return;
+  if(e.code==="Space"){e.preventDefault();togglePlay();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();undo();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();}
+  if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();removeKey();}
+  if(e.key==="ArrowRight"&&!playing)setFrame(frame+1);
+  if(e.key==="ArrowLeft"&&!playing)setFrame(frame-1);
+});
+window.addEventListener("resize",resizeCanvas);
+$("input#project-name").value=project.name;
+syncUI();renderTimeline();resizeCanvas();saveLocal();
