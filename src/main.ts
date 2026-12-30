@@ -404,7 +404,7 @@ canvas.addEventListener("pointerdown",e=>{
   drag=candidates[0].id;canvas.setPointerCapture(e.pointerId);
   $("span#drag-status").textContent=drag.includes("Leg")?"Moviendo pierna "+(drag==="leftLeg"?"izquierda":"derecha"):"Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
 });
-canvas.addEventListener("pointermove",e=>{if(!drag)return;const target=pointerPoint(e);if(drag.includes("Leg"))solveDraggedLeg(drag,target);else solveDraggedArm(drag,target);});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const target=pointerPoint(e);if(drag==="leftLeg"||drag==="rightLeg")solveDraggedLeg(drag,target);else solveDraggedArm(drag,target);});
 function endDrag(){if(drag){drag=null;$("span#drag-status").textContent="Pose modificada · crea una clave para guardarla";draw();}}
 canvas.addEventListener("pointerup",endDrag);canvas.addEventListener("pointercancel",endDrag);
 function solveDraggedLeg(side:"leftLeg"|"rightLeg",target:Point) {
