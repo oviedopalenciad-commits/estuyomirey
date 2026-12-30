@@ -534,8 +534,9 @@ test("motion composition overlays selected body channels with a time offset and 
 
 test("generated blink creates editable open-close-reopen poses and preserves other facial and body channels", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#rightShoulder").fill("38");
-  await page.locator("#mouthCurve").fill("12");
+  for (const [id,value] of [["rightShoulder","38"],["mouthCurve","12"]] as const) {
+    await page.locator("#"+id).evaluate((el,value)=>{const input=el as HTMLInputElement;input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));},value);
+  }
   await page.locator("#add-key").click();
   await page.locator("#add-blink").click();
   await expect(page.locator("#track .key-dot")).toHaveCount(3);
