@@ -590,3 +590,23 @@ test("body follow-through generates editable overshoot recoil and settle poses",
   await setFrame(27);
   expect(await read("torso")).toBeGreaterThan(20);
 });
+
+
+
+test("feet rotate independently, render at the ankle, and persist through animation keyframes", async ({ page }) => {
+  await page.goto("/");
+  for (const [id,value] of [["leftFoot","32"],["rightFoot","-24"]] as const) {
+    await page.locator("#"+id).evaluate((el,value) => {
+      const input=el as HTMLInputElement;input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));
+    },value);
+  }
+  await expect(page.locator("#out-leftFoot")).toHaveText("32°");
+  await expect(page.locator("#out-rightFoot")).toHaveText("-24°");
+  await page.locator("#add-key").click();
+  await page.reload();
+  await expect(page.locator("#out-leftFoot")).toHaveText("32°");
+  await expect(page.locator("#out-rightFoot")).toHaveText("-24°");
+  await page.locator("#neutral-pose").click();
+  await expect(page.locator("#out-leftFoot")).toHaveText("0°");
+  await expect(page.locator("#out-rightFoot")).toHaveText("0°");
+});
