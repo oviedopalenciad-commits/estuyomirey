@@ -160,13 +160,55 @@ function syncUI() {
   $("span#drag-status").textContent = drag ? "Moviendo articulación…" : "Listo para editar";
 }
 function timecode(f: number) { const total = Math.floor(f / 24); return "00:" + String(Math.floor(total/60)).padStart(2,"0") + ":" + String(total%60).padStart(2,"0") + ":" + String(f%24).padStart(2,"0"); }
+let keyDrag: { id: string; startX: number; startFrame: number; nextFrame: number; moved: boolean } | null = null;
 function renderTimeline() {
   const track = $("div#track"); track.querySelectorAll(".key-dot").forEach(n => n.remove());
   project.keyframes.forEach(k => {
     const button = document.createElement("button"); button.className = "key-dot" + (k.id === selectedKey ? " selected" : "");
     button.style.left = (k.frame / Math.max(1, project.duration - 1) * 100) + "%"; button.title = "Fotograma " + k.frame;
     button.setAttribute("aria-label", "Ir al fotograma clave " + k.frame);
-    button.addEventListener("click", () => { selectedKey = k.id; setFrame(k.frame); renderTimeline(); }); track.append(button);
+    button.addEventListener("pointerdown", e => {
+      keyDrag = { id: k.id, startX: e.clientX, startFrame: k.frame, nextFrame: k.frame, moved: false };
+      button.setPointerCapture(e.pointerId);
+    });
+    button.addEventListener("pointermove", e => {
+      if (!keyDrag || keyDrag.id !== k.id) return;
+      if (Math.abs(e.clientX - keyDrag.startX) > 3) keyDrag.moved = true;
+      if (!keyDrag.moved) return;
+      const rect = track.getBoundingClientRect();
+      const next = Math.max(0, Math.min(project.duration - 1, Math.round((e.clientX - rect.left) / Math.max(1, rect.width) * (project.duration - 1))));
+      keyDrag.nextFrame = next;
+      button.style.left = (next / Math.max(1, project.duration - 1) * 100) + "%";
+      button.title = "Mover a fotograma " + next;
+    });
+    const finishKeyDrag = () => {
+      if (!keyDrag || keyDrag.id !== k.id) return;
+      const state = keyDrag; keyDrag = null;
+      if (!state.moved || state.nextFrame === state.startFrame) {
+        selectedKey = k.id; setFrame(k.frame); renderTimeline(); return;
+      }
+      const occupied = new Set(project.keyframes.filter(other => other.id !== k.id).map(other => other.frame));
+      let destination = state.nextFrame;
+      if (occupied.has(destination)) {
+        let found = -1;
+        for (let radius = 1; radius < project.duration && found < 0; radius++) {
+          for (const candidate of [state.nextFrame - radius, state.nextFrame + radius]) {
+            if (candidate >= 0 && candidate < project.duration && !occupied.has(candidate)) { found = candidate; break; }
+          }
+        }
+        if (found < 0) { renderTimeline(); notify("No hay espacio libre para mover esta clave."); return; }
+        destination = found;
+      }
+      snapshot(); k.frame = destination; selectedKey = k.id; setFrame(destination);
+      saveLocal(); renderTimeline(); draw(); notify("Clave movida al fotograma " + destination + ".");
+    };
+    button.addEventListener("pointerup", finishKeyDrag);
+    button.addEventListener("pointercancel", () => { keyDrag = null; renderTimeline(); });
+    button.addEventListener("click", () => {
+      if (keyDrag?.moved) return;
+      selectedKey = k.id; setFrame(k.frame); renderTimeline();
+    });
+    track.append(button);
   });
   const playhead = $("div#playhead"); playhead.style.left = (frame / Math.max(1, project.duration - 1) * 100) + "%";
   const ticks = $("div#ticks"); ticks.innerHTML = "";
