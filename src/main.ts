@@ -7,6 +7,8 @@ type Pose = {
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
 type BackgroundAsset = { name: string; dataUrl: string };
 type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset };
+type Scene = { id: string; project: Project };
+type Workspace = { schema: 1; activeSceneId: string; scenes: Scene[] };
 const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0 });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
@@ -21,8 +23,8 @@ root.innerHTML = `
   </header>
   <main class="workspace">
     <aside class="left-panel">
-      <div class="panel-heading"><span>ESCENA</span></div>
-      <button class="scene-item active"><span class="scene-dot"></span><span><b>Escena 01</b><small>Personaje principal</small></span></button>
+      <div class="panel-heading"><span>ESCENAS</span><div class="scene-actions"><button id="new-scene" title="Crear escena">＋</button><button id="duplicate-scene" title="Duplicar escena">⧉</button><button id="delete-scene" title="Eliminar escena">×</button></div></div>
+      <div id="scene-list" aria-label="Escenas del proyecto"></div>
       <div class="panel-heading layers-heading"><span>CAPAS</span><div><button id="import-background" title="Importar imagen de fondo">＋</button><button id="remove-background" title="Quitar imagen de fondo" disabled>×</button></div><input id="background-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
       <button class="layer-item selected" data-layer="character" aria-pressed="true"><span>◉</span><span>Personaje</span><small>Rig 2D</small></button>
       <button class="layer-item" data-layer="background" aria-pressed="true"><span>▧</span><span>Fondo</span><small id="background-name">Guía</small></button>
@@ -65,13 +67,14 @@ root.innerHTML = `
 const css = document.createElement("style");
 css.textContent = `
 /* Local system fonts keep the editor usable without a network connection. */
-:root{font-family:'DM Sans',sans-serif;color:#e9e8e2;background:#171714;font-synthesis:none;--bg:#171714;--panel:#1d1e1b;--line:#30312c;--muted:#85877f;--accent:#d69a6c;--accent2:#edc09a}*{box-sizing:border-box}body{margin:0;min-width:360px;min-height:100vh}.app-shell{height:100vh;min-height:680px;display:flex;flex-direction:column;background:var(--bg)}button,input{font:inherit}button{cursor:pointer;color:inherit}.topbar{height:66px;flex-shrink:0;display:flex;align-items:center;gap:26px;padding:0 20px;border-bottom:1px solid var(--line);background:#1b1c19}.brand{display:flex;align-items:center;gap:10px;min-width:205px}.brand-mark{width:34px;height:34px;border:1px solid #76543d;color:var(--accent2);display:grid;place-items:center;font:700 19px Georgia;border-radius:8px}.brand strong{display:block;font:800 12px Manrope;letter-spacing:.14em}.brand small{display:block;font:9px 'DM Mono';color:var(--muted);letter-spacing:.1em;margin-top:3px}.project-name{display:flex;align-items:center;gap:10px;flex:1}.project-name input{width:min(240px,35vw);background:transparent;border:0;color:#e9e8e2;font:600 13px Manrope;outline:none}.project-name span{font:9px 'DM Mono';color:#8e9d83}.top-actions{display:flex;gap:7px}.top-actions button,.timeline button,.panel-heading button,.tools button,.inspector-footer button{border:1px solid var(--line);background:#242520;border-radius:5px;padding:7px 10px;font-size:11px}.top-actions button:first-child,.top-actions button:nth-child(2){font-size:17px;padding:3px 10px;color:#c4c2b9}.top-actions .primary{background:var(--accent);border-color:var(--accent);color:#211a14;font-weight:700}.workspace{display:grid;grid-template-columns:205px minmax(400px,1fr) 265px;min-height:0;flex:1}.left-panel,.right-panel{background:#1b1c19;min-width:0;overflow:auto}.left-panel{border-right:1px solid var(--line);padding:18px 12px}.right-panel{border-left:1px solid var(--line);padding:18px 14px}.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:0 5px 13px;color:#a7a79e;font:500 10px 'DM Mono';letter-spacing:.13em}.panel-heading button{padding:3px 8px;color:var(--accent2)}.scene-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 9px;border:1px solid #554231;background:#29251f;border-radius:6px;text-align:left}.scene-dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}.scene-item b,.scene-item small{display:block}.scene-item b{font-size:11px;font-weight:600}.scene-item small{font-size:9px;color:var(--muted);margin-top:3px}.layers-heading{margin-top:28px}.layer-item{height:36px;width:100%;display:flex;align-items:center;gap:9px;padding:0 9px;color:#c4c3bb;font-size:11px;border:0;background:transparent;text-align:left;border-radius:4px;cursor:pointer}.layer-item.selected{background:#2a2b25}.layer-item.hidden{opacity:.42}.stage-wrap.background-hidden{background:#262721;background-image:none}.stage-wrap.background-hidden:before{display:none}.layer-item>span:first-child{color:var(--accent2)}.layer-item small{margin-left:auto;color:#777970;font:9px 'DM Mono'}.left-tip{border-top:1px solid var(--line);margin-top:28px;padding:14px 6px;color:var(--muted);font-size:10px}.left-tip b{color:#c9c7bd;font-size:11px}.left-tip p{margin:9px 0}.center{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport-toolbar{height:47px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:0 16px;border-bottom:1px solid var(--line)}.viewport-toolbar>div:first-child{display:flex;align-items:center;gap:12px}.viewport-toolbar b,.timeline-head b{font:500 10px 'DM Mono';letter-spacing:.13em;color:#c8c6bc}.viewport-toolbar span{font-size:10px;color:var(--muted)}.tools{display:flex;align-items:center;gap:5px}.tools button{padding:4px 8px;color:#aaa99f}.tools button.active{border-color:#8a6347;color:var(--accent2)}.tools .zoom-label{font:9px 'DM Mono';padding-left:6px}.stage-wrap{flex:1;min-height:250px;position:relative;overflow:hidden;background-color:#262721;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:28px 28px}.stage-wrap:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#45443b55,transparent 65%);pointer-events:none}#stage{width:100%;height:100%;display:block;position:relative;touch-action:none}.stage-help{position:absolute;left:16px;top:14px;color:#8d8d80;font:9px 'DM Mono';letter-spacing:.09em;pointer-events:none}.stage-bottom{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;color:#85867c;font:9px 'DM Mono';pointer-events:none}.timeline{height:240px;flex-shrink:0;border-top:1px solid var(--line);background:#1b1c19;display:flex;flex-direction:column}.timeline-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}.timeline-head>div:first-child{display:flex;align-items:center;gap:12px}.timeline-head span{font:10px 'DM Mono';color:var(--accent2)}.timeline-actions{display:flex;gap:6px}.timeline-actions button{padding:5px 9px}.key-easing-label{display:flex;align-items:center;gap:6px;color:#8f9085;font:8px monospace;letter-spacing:.08em}.key-easing-label select{background:#242520;color:#e6dfd2;border:1px solid var(--line);border-radius:4px;padding:5px;font:10px monospace}.timeline-actions .key-button{background:#725139;border-color:#916b4c;color:#fff0df}.transport{height:38px;border-top:1px solid #2b2c26;display:flex;align-items:center;gap:7px;padding:0 14px}.transport button{padding:4px 8px;font-size:10px}.transport .play-button{background:var(--accent);border-color:var(--accent);color:#241b14;min-width:28px}.transport-divider{height:18px;border-left:1px solid var(--line);margin:0 6px}.transport label{font:9px 'DM Mono';color:var(--muted)}.transport label b{color:#d3d0c4}.transport input{width:48px;background:#262720;border:1px solid #393a33;color:#eee;padding:3px;font:10px 'DM Mono'}.transport-spacer{flex:1}.transport>span:last-child{font:10px 'DM Mono';color:var(--accent2)}.ruler{height:28px;margin-left:91px;position:relative;border-top:1px solid #292a25;border-bottom:1px solid #292a25;overflow:hidden}.ruler-ticks{height:100%;position:relative}.tick{position:absolute;top:0;height:100%;border-left:1px solid #55564c;padding:3px 0 0 4px;color:#929387;font:8px 'DM Mono'}.track-area{height:44px;display:flex;border-bottom:1px solid #292a25}.track-name{width:91px;flex-shrink:0;display:flex;align-items:center;padding-left:14px;color:#c5c3b8;font-size:10px}.track{position:relative;flex:1;background:#23241e;border-left:1px solid #35362f}.key-dot{position:absolute;top:12px;width:13px;height:13px;transform:translateX(-50%) rotate(45deg);background:var(--accent);border:2px solid #f4d3b3;border-radius:2px;z-index:2;padding:0}.key-dot.selected{background:#fff0d8;box-shadow:0 0 0 4px #d69a6c33}.playhead{position:absolute;top:-70px;bottom:-1px;left:0;width:1px;background:#f0c09b;z-index:3;pointer-events:none}.playhead:before{content:"";position:absolute;top:0;left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #f0c09b}.scrub-row{display:flex;align-items:center;gap:12px;padding:7px 14px 0 91px}.scrub-row input{width:100%;accent-color:var(--accent);height:12px}.scrub-row span{white-space:nowrap;color:#85867c;font:9px 'DM Mono'}.inspector-state{color:#8ea27d;font-size:9px}.inspector-section{border-top:1px solid var(--line);padding:14px 3px}.section-title{color:#c5c3b8;font:500 9px 'DM Mono';letter-spacing:.12em;margin-bottom:11px}.muted{color:#83847b;font-size:10px;line-height:1.45;margin:0 0 14px}.control-group{margin:12px 0}.control-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.control-label label{color:#cfcdc2;font-size:10px}.control-label output{color:var(--accent2);font:10px 'DM Mono'}.control-group input{width:100%;height:13px;accent-color:var(--accent);cursor:pointer}.inspector-footer{border-top:1px solid var(--line);padding-top:13px}.inspector-footer button{width:100%;color:#e0c1a4}.inspector-footer p{font-size:9px;color:#77796f;line-height:1.4}#toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:#32342c;border:1px solid #555747;color:#e8e5d9;border-radius:6px;padding:9px 14px;font-size:11px;opacity:0;transition:.2s;pointer-events:none;z-index:10}#toast.show{opacity:1;transform:translate(-50%,0)}button:hover{filter:brightness(1.15)}@media(max-width:1000px){.workspace{grid-template-columns:160px minmax(350px,1fr) 230px}.brand{min-width:170px}.left-panel{padding:14px 8px}.right-panel{padding:14px 10px}}@media(max-width:760px){.app-shell{height:auto;min-height:100vh}.topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:10px;gap:10px}.brand{min-width:0;flex:1}.project-name{order:3;flex-basis:100%}.top-actions button{font-size:9px;padding:6px}.workspace{display:flex;flex-direction:column}.left-panel{display:none}.center{min-height:650px}.stage-wrap{height:420px;flex:none}.timeline{height:220px}.right-panel{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:1/-1}.inspector-section{padding:12px 3px}.stage-bottom{font-size:8px}}@media(max-width:430px){.right-panel{grid-template-columns:1fr}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:auto}.top-actions{gap:4px}.top-actions button{padding:5px 7px}.timeline-head{padding:0 8px}.transport{padding:0 8px}.scrub-row{padding-left:8px}.ruler{margin-left:0}.track-name{display:none}.track{border-left:0}}
+:root{font-family:'DM Sans',sans-serif;color:#e9e8e2;background:#171714;font-synthesis:none;--bg:#171714;--panel:#1d1e1b;--line:#30312c;--muted:#85877f;--accent:#d69a6c;--accent2:#edc09a}*{box-sizing:border-box}body{margin:0;min-width:360px;min-height:100vh}.app-shell{height:100vh;min-height:680px;display:flex;flex-direction:column;background:var(--bg)}button,input{font:inherit}button{cursor:pointer;color:inherit}.topbar{height:66px;flex-shrink:0;display:flex;align-items:center;gap:26px;padding:0 20px;border-bottom:1px solid var(--line);background:#1b1c19}.brand{display:flex;align-items:center;gap:10px;min-width:205px}.brand-mark{width:34px;height:34px;border:1px solid #76543d;color:var(--accent2);display:grid;place-items:center;font:700 19px Georgia;border-radius:8px}.brand strong{display:block;font:800 12px Manrope;letter-spacing:.14em}.brand small{display:block;font:9px 'DM Mono';color:var(--muted);letter-spacing:.1em;margin-top:3px}.project-name{display:flex;align-items:center;gap:10px;flex:1}.project-name input{width:min(240px,35vw);background:transparent;border:0;color:#e9e8e2;font:600 13px Manrope;outline:none}.project-name span{font:9px 'DM Mono';color:#8e9d83}.top-actions{display:flex;gap:7px}.top-actions button,.timeline button,.panel-heading button,.tools button,.inspector-footer button{border:1px solid var(--line);background:#242520;border-radius:5px;padding:7px 10px;font-size:11px}.top-actions button:first-child,.top-actions button:nth-child(2){font-size:17px;padding:3px 10px;color:#c4c2b9}.top-actions .primary{background:var(--accent);border-color:var(--accent);color:#211a14;font-weight:700}.workspace{display:grid;grid-template-columns:205px minmax(400px,1fr) 265px;min-height:0;flex:1}.left-panel,.right-panel{background:#1b1c19;min-width:0;overflow:auto}.left-panel{border-right:1px solid var(--line);padding:18px 12px}.right-panel{border-left:1px solid var(--line);padding:18px 14px}.panel-heading{display:flex;align-items:center;justify-content:space-between;padding:0 5px 13px;color:#a7a79e;font:500 10px 'DM Mono';letter-spacing:.13em}.panel-heading button{padding:3px 8px;color:var(--accent2)}.scene-actions{display:flex;gap:4px}.scene-actions button{padding:3px 7px}.scene-list{display:grid;gap:5px}.scene-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 9px;border:1px solid transparent;background:transparent;border-radius:6px;text-align:left}.scene-item.active{border-color:#554231;background:#29251f}.scene-dot{width:7px;height:7px;border-radius:50%;background:#68695e;flex:none}.scene-item.active .scene-dot{background:var(--accent)}.scene-item b,.scene-item small{display:block}.scene-item b{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}.scene-item small{font-size:9px;color:var(--muted);margin-top:3px}.layers-heading{margin-top:28px}.layer-item{height:36px;width:100%;display:flex;align-items:center;gap:9px;padding:0 9px;color:#c4c3bb;font-size:11px;border:0;background:transparent;text-align:left;border-radius:4px;cursor:pointer}.layer-item.selected{background:#2a2b25}.layer-item.hidden{opacity:.42}.stage-wrap.background-hidden{background:#262721;background-image:none}.stage-wrap.background-hidden:before{display:none}.layer-item>span:first-child{color:var(--accent2)}.layer-item small{margin-left:auto;color:#777970;font:9px 'DM Mono'}.left-tip{border-top:1px solid var(--line);margin-top:28px;padding:14px 6px;color:var(--muted);font-size:10px}.left-tip b{color:#c9c7bd;font-size:11px}.left-tip p{margin:9px 0}.center{display:flex;flex-direction:column;min-width:0;min-height:0}.viewport-toolbar{height:47px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:0 16px;border-bottom:1px solid var(--line)}.viewport-toolbar>div:first-child{display:flex;align-items:center;gap:12px}.viewport-toolbar b,.timeline-head b{font:500 10px 'DM Mono';letter-spacing:.13em;color:#c8c6bc}.viewport-toolbar span{font-size:10px;color:var(--muted)}.tools{display:flex;align-items:center;gap:5px}.tools button{padding:4px 8px;color:#aaa99f}.tools button.active{border-color:#8a6347;color:var(--accent2)}.tools .zoom-label{font:9px 'DM Mono';padding-left:6px}.stage-wrap{flex:1;min-height:250px;position:relative;overflow:hidden;background-color:#262721;background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:28px 28px}.stage-wrap:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,#45443b55,transparent 65%);pointer-events:none}#stage{width:100%;height:100%;display:block;position:relative;touch-action:none}.stage-help{position:absolute;left:16px;top:14px;color:#8d8d80;font:9px 'DM Mono';letter-spacing:.09em;pointer-events:none}.stage-bottom{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;color:#85867c;font:9px 'DM Mono';pointer-events:none}.timeline{height:240px;flex-shrink:0;border-top:1px solid var(--line);background:#1b1c19;display:flex;flex-direction:column}.timeline-head{height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px}.timeline-head>div:first-child{display:flex;align-items:center;gap:12px}.timeline-head span{font:10px 'DM Mono';color:var(--accent2)}.timeline-actions{display:flex;gap:6px}.timeline-actions button{padding:5px 9px}.key-easing-label{display:flex;align-items:center;gap:6px;color:#8f9085;font:8px monospace;letter-spacing:.08em}.key-easing-label select{background:#242520;color:#e6dfd2;border:1px solid var(--line);border-radius:4px;padding:5px;font:10px monospace}.timeline-actions .key-button{background:#725139;border-color:#916b4c;color:#fff0df}.transport{height:38px;border-top:1px solid #2b2c26;display:flex;align-items:center;gap:7px;padding:0 14px}.transport button{padding:4px 8px;font-size:10px}.transport .play-button{background:var(--accent);border-color:var(--accent);color:#241b14;min-width:28px}.transport-divider{height:18px;border-left:1px solid var(--line);margin:0 6px}.transport label{font:9px 'DM Mono';color:var(--muted)}.transport label b{color:#d3d0c4}.transport input{width:48px;background:#262720;border:1px solid #393a33;color:#eee;padding:3px;font:10px 'DM Mono'}.transport-spacer{flex:1}.transport>span:last-child{font:10px 'DM Mono';color:var(--accent2)}.ruler{height:28px;margin-left:91px;position:relative;border-top:1px solid #292a25;border-bottom:1px solid #292a25;overflow:hidden}.ruler-ticks{height:100%;position:relative}.tick{position:absolute;top:0;height:100%;border-left:1px solid #55564c;padding:3px 0 0 4px;color:#929387;font:8px 'DM Mono'}.track-area{height:44px;display:flex;border-bottom:1px solid #292a25}.track-name{width:91px;flex-shrink:0;display:flex;align-items:center;padding-left:14px;color:#c5c3b8;font-size:10px}.track{position:relative;flex:1;background:#23241e;border-left:1px solid #35362f}.key-dot{position:absolute;top:12px;width:13px;height:13px;transform:translateX(-50%) rotate(45deg);background:var(--accent);border:2px solid #f4d3b3;border-radius:2px;z-index:2;padding:0}.key-dot.selected{background:#fff0d8;box-shadow:0 0 0 4px #d69a6c33}.playhead{position:absolute;top:-70px;bottom:-1px;left:0;width:1px;background:#f0c09b;z-index:3;pointer-events:none}.playhead:before{content:"";position:absolute;top:0;left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:6px solid #f0c09b}.scrub-row{display:flex;align-items:center;gap:12px;padding:7px 14px 0 91px}.scrub-row input{width:100%;accent-color:var(--accent);height:12px}.scrub-row span{white-space:nowrap;color:#85867c;font:9px 'DM Mono'}.inspector-state{color:#8ea27d;font-size:9px}.inspector-section{border-top:1px solid var(--line);padding:14px 3px}.section-title{color:#c5c3b8;font:500 9px 'DM Mono';letter-spacing:.12em;margin-bottom:11px}.muted{color:#83847b;font-size:10px;line-height:1.45;margin:0 0 14px}.control-group{margin:12px 0}.control-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.control-label label{color:#cfcdc2;font-size:10px}.control-label output{color:var(--accent2);font:10px 'DM Mono'}.control-group input{width:100%;height:13px;accent-color:var(--accent);cursor:pointer}.inspector-footer{border-top:1px solid var(--line);padding-top:13px}.inspector-footer button{width:100%;color:#e0c1a4}.inspector-footer p{font-size:9px;color:#77796f;line-height:1.4}#toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);background:#32342c;border:1px solid #555747;color:#e8e5d9;border-radius:6px;padding:9px 14px;font-size:11px;opacity:0;transition:.2s;pointer-events:none;z-index:10}#toast.show{opacity:1;transform:translate(-50%,0)}button:hover{filter:brightness(1.15)}@media(max-width:1000px){.workspace{grid-template-columns:160px minmax(350px,1fr) 230px}.brand{min-width:170px}.left-panel{padding:14px 8px}.right-panel{padding:14px 10px}}@media(max-width:760px){.app-shell{height:auto;min-height:100vh}.topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:10px;gap:10px}.brand{min-width:0;flex:1}.project-name{order:3;flex-basis:100%}.top-actions button{font-size:9px;padding:6px}.workspace{display:flex;flex-direction:column}.left-panel{display:none}.center{min-height:650px}.stage-wrap{height:420px;flex:none}.timeline{height:220px}.right-panel{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:1/-1}.inspector-section{padding:12px 3px}.stage-bottom{font-size:8px}}@media(max-width:430px){.right-panel{grid-template-columns:1fr}.right-panel>.panel-heading,.right-panel>.inspector-footer{grid-column:auto}.top-actions{gap:4px}.top-actions button{padding:5px 7px}.timeline-head{padding:0 8px}.transport{padding:0 8px}.scrub-row{padding-left:8px}.ruler{margin-left:0}.track-name{display:none}.track{border-left:0}}
 `;
 document.head.append(css);
 
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const ctx = canvas.getContext("2d")!;
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+let workspace: Workspace;
 let project: Project = loadProject();
 let backgroundImage: HTMLImageElement | null = null;
 let frame = 0, playing = false, raf = 0, lastTime = 0, accumulator = 0;
@@ -85,9 +88,23 @@ function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; 
 function loadProject(): Project {
   try {
     const raw = localStorage.getItem(STORAGE);
-    if (raw) { const p = JSON.parse(raw) as Project; if (validProject(p)) { p.layers ??= { character: true, background: true }; return p; } }
+    if (raw) {
+      const saved = JSON.parse(raw) as Project | Workspace;
+      if (validWorkspace(saved)) { workspace = saved; return workspace.scenes.find(s => s.id === workspace.activeSceneId)!.project; }
+      if (validProject(saved as Project)) { const legacy = saved as Project; legacy.layers ??= { character: true, background: true }; workspace = { schema: 1, activeSceneId: "scene-" + crypto.randomUUID(), scenes: [{ id: "scene-" + crypto.randomUUID(), project: legacy }] }; workspace.activeSceneId = workspace.scenes[0].id; return legacy; }
+    }
   } catch { /* A damaged local save must not prevent opening the editor. */ }
-  return clone(initial);
+  const first = clone(initial), id = "scene-" + crypto.randomUUID();
+  workspace = { schema: 1, activeSceneId: id, scenes: [{ id, project: first }] };
+  return first;
+}
+function validWorkspace(value: unknown): value is Workspace {
+  if (!value || typeof value !== "object") return false;
+  const w = value as Workspace;
+  return w.schema === 1 && Array.isArray(w.scenes) && w.scenes.length > 0 && w.scenes.length <= 50
+    && typeof w.activeSceneId === "string" && w.scenes.some(s => s.id === w.activeSceneId)
+    && new Set(w.scenes.map(s => s.id)).size === w.scenes.length
+    && w.scenes.every(s => typeof s.id === "string" && validProject(s.project));
 }
 function validProject(p: Project): boolean {
   return !!p && p.schema === 1 && p.fps === 24 && typeof p.name === "string"
@@ -102,7 +119,7 @@ function validProject(p: Project): boolean {
       && (k.easing === undefined || ["linear","easeIn","easeOut","easeInOut"].includes(k.easing)));
 }
 function saveLocal() {
-  try { localStorage.setItem(STORAGE, JSON.stringify(project)); $("span#save-state").textContent = "Guardado local"; }
+  try { const active = workspace.scenes.find(s => s.id === workspace.activeSceneId); if (active) active.project = project; localStorage.setItem(STORAGE, JSON.stringify(workspace)); $("span#save-state").textContent = "Guardado local"; }
   catch { $("span#save-state").textContent = "No se pudo guardar"; notify("No hay espacio disponible para guardar localmente."); }
 }
 function snapshot() { undoStack.push(JSON.stringify(project)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; }
@@ -435,12 +452,83 @@ async function exportVideo() {
   }
 }
 
+
+function renderScenes() {
+  const list = $("#scene-list"); list.className = "scene-list"; list.innerHTML = "";
+  workspace.scenes.forEach((scene, index) => {
+    const button = document.createElement("button");
+    button.className = "scene-item" + (scene.id === workspace.activeSceneId ? " active" : "");
+    button.type = "button";
+    button.setAttribute("aria-current", scene.id === workspace.activeSceneId ? "page" : "false");
+    button.setAttribute("aria-label", "Abrir escena " + scene.project.name);
+    const dot = document.createElement("span"); dot.className = "scene-dot";
+    const textWrap = document.createElement("span");
+    const title = document.createElement("b"); title.textContent = scene.project.name || ("Escena " + (index + 1));
+    const detail = document.createElement("small"); detail.textContent = scene.project.keyframes.length + " claves · " + scene.project.duration + " fotogramas";
+    textWrap.append(title, detail); button.append(dot, textWrap);
+    button.addEventListener("click", () => switchScene(scene.id));
+    list.append(button);
+  });
+  $<HTMLButtonElement>("#delete-scene").disabled = workspace.scenes.length <= 1;
+  $<HTMLButtonElement>("#duplicate-scene").disabled = workspace.scenes.length >= 50;
+  $<HTMLButtonElement>("#new-scene").disabled = workspace.scenes.length >= 50;
+}
+function switchScene(id: string) {
+  if (id === workspace.activeSceneId) return;
+  toggleStop(); saveLocal();
+  workspace.activeSceneId = id;
+  const next = workspace.scenes.find(scene => scene.id === id);
+  if (!next) return;
+  project = next.project; frame = 0; selectedKey = ""; undoStack = []; redoStack = [];
+  pose = evaluate(0); loadBackgroundAsset(project.backgroundAsset);
+  syncUI(); applyLayers(); renderTimeline(); renderScenes(); saveLocal(); draw();
+}
+function createScene() {
+  if (workspace.scenes.length >= 50) { notify("El espacio de trabajo admite hasta 50 escenas."); return; }
+  toggleStop(); saveLocal();
+  const number = workspace.scenes.length + 1, id = "scene-" + crypto.randomUUID();
+  const fresh = clone(initial); fresh.name = "Escena " + String(number).padStart(2,"0");
+  workspace.scenes.push({ id, project: fresh }); workspace.activeSceneId = id;
+  project = fresh; frame = 0; selectedKey = ""; undoStack = []; redoStack = []; pose = evaluate(0);
+  loadBackgroundAsset(undefined); syncUI(); applyLayers(); renderTimeline(); renderScenes(); saveLocal(); draw();
+  notify("Escena nueva creada.");
+}
+function duplicateScene() {
+  if (workspace.scenes.length >= 50) { notify("El espacio de trabajo admite hasta 50 escenas."); return; }
+  saveLocal();
+  const copy = clone(project), id = "scene-" + crypto.randomUUID();
+  copy.name = project.name + " — copia";
+  workspace.scenes.push({ id, project: copy }); workspace.activeSceneId = id;
+  project = copy; frame = 0; selectedKey = ""; undoStack = []; redoStack = []; pose = evaluate(0);
+  loadBackgroundAsset(project.backgroundAsset); syncUI(); applyLayers(); renderTimeline(); renderScenes(); saveLocal(); draw();
+  notify("Escena duplicada con sus poses, claves y fondo.");
+}
+function deleteScene() {
+  if (workspace.scenes.length <= 1) { notify("El espacio de trabajo debe conservar al menos una escena."); return; }
+  const current = workspace.scenes.findIndex(scene => scene.id === workspace.activeSceneId);
+  const removed = workspace.scenes[current];
+  if (!window.confirm("¿Eliminar «" + removed.project.name + "»? Esta acción no se puede deshacer.")) return;
+  workspace.scenes = workspace.scenes.filter(scene => scene.id !== removed.id);
+  const next = workspace.scenes[Math.min(current, workspace.scenes.length - 1)];
+  workspace.activeSceneId = next.id; project = next.project;
+  frame = 0; selectedKey = ""; undoStack = []; redoStack = []; pose = evaluate(0);
+  loadBackgroundAsset(project.backgroundAsset); syncUI(); applyLayers(); renderTimeline(); renderScenes(); saveLocal(); draw();
+  notify("Escena eliminada.");
+}
+
 function exportProject() {
-  const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download=(project.name.trim().replace(/[^a-z0-9-_]+/gi,"-")||"proyecto")+".mirey.json";a.click();URL.revokeObjectURL(url);notify("Proyecto exportado.");
+  saveLocal();
+  const blob=new Blob([JSON.stringify(workspace,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=(project.name.trim().replace(/[^a-z0-9-_]+/gi,"-")||"proyecto")+".mirey.json";a.click();URL.revokeObjectURL(url);notify("Espacio de trabajo exportado con "+workspace.scenes.length+" escena(s).");
 }
 function importProject(file:File) {
-  const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result)) as Project;if(!validProject(parsed))throw new Error("El archivo no es un proyecto Mirey válido.");snapshot();project=parsed;project.layers ??= { character: true, background: true };loadBackgroundAsset(project.backgroundAsset);frame=0;pose=evaluate(0);selectedKey="";saveLocal();syncUI();applyLayers();renderTimeline();draw();notify("Proyecto importado correctamente.");}catch(err){notify(err instanceof Error?err.message:"No se pudo importar el archivo.");}};reader.readAsText(file);
+  const reader=new FileReader();reader.onload=()=>{try{
+    const parsed=JSON.parse(String(reader.result)) as Project | Workspace;
+    if(validWorkspace(parsed)){workspace=parsed;}
+    else if(validProject(parsed as Project)){const imported=parsed as Project;imported.layers ??= {character:true,background:true};const id="scene-"+crypto.randomUUID();workspace={schema:1,activeSceneId:id,scenes:[{id,project:imported}]};}
+    else throw new Error("El archivo no es un espacio de trabajo ni un proyecto Mirey válido.");
+    project=workspace.scenes.find(s=>s.id===workspace.activeSceneId)!.project;project.layers ??= {character:true,background:true};toggleStop();frame=0;pose=evaluate(0);selectedKey="";undoStack=[];redoStack=[];loadBackgroundAsset(project.backgroundAsset);saveLocal();syncUI();applyLayers();renderTimeline();renderScenes();draw();notify("Espacio de trabajo importado: "+workspace.scenes.length+" escena(s).");
+  }catch(err){notify(err instanceof Error?err.message:"No se pudo importar el archivo.");}};reader.readAsText(file);
 }
 // Inspector controls update the live pose; a keyframe makes the edit part of the animation.
 document.querySelectorAll<HTMLInputElement>("[data-prop]").forEach(input=>{
@@ -463,9 +551,12 @@ $("button#remove-background").addEventListener("click",removeBackground);
 $("button#render-video").addEventListener("click",()=>{void exportVideo();});
 $("button#import").addEventListener("click",()=>$<HTMLInputElement>("#file").click());
 $("input#file").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;if(input.files?.[0])importProject(input.files[0]);input.value="";});
-$("input#project-name").addEventListener("change",e=>{snapshot();project.name=(e.currentTarget as HTMLInputElement).value.trim()||"Proyecto sin nombre";saveLocal();});
+$("input#project-name").addEventListener("change",e=>{snapshot();project.name=(e.currentTarget as HTMLInputElement).value.trim()||"Proyecto sin nombre";saveLocal();renderScenes();});
 $("input#duration").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;const duration=Math.max(24,Math.min(2400,Math.round(Number(input.value)/24)*24));snapshot();project.duration=duration;project.keyframes=project.keyframes.filter(k=>k.frame<duration);if(!project.keyframes.length)project.keyframes=[{id:"kf-0",frame:0,pose:neutral()}];frame=Math.min(frame,duration-1);pose=evaluate(frame);syncUI();renderTimeline();saveLocal();});
 $("button#reset-view").addEventListener("click",()=>{resizeCanvas();notify("Vista centrada.");});
+$("button#new-scene").addEventListener("click",createScene);
+$("button#duplicate-scene").addEventListener("click",duplicateScene);
+$("button#delete-scene").addEventListener("click",deleteScene);
 document.querySelectorAll<HTMLButtonElement>("[data-layer]").forEach(button=>button.addEventListener("click",()=>{snapshot();project.layers ??= {character:true,background:true};const key=button.dataset.layer as keyof NonNullable<Project["layers"]>;project.layers[key]=!project.layers[key];applyLayers();saveLocal();notify((key==="character"?"Personaje":"Fondo")+(project.layers[key]?" visible":" oculto"+"."));}));
 window.addEventListener("keydown",e=>{
   const target=e.target as HTMLElement;if(target instanceof HTMLInputElement||target instanceof HTMLSelectElement||target.isContentEditable)return;
@@ -478,4 +569,4 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("resize",resizeCanvas);
 $<HTMLInputElement>("input#project-name").value=project.name;
-loadBackgroundAsset(project.backgroundAsset);syncUI();applyLayers();renderTimeline();resizeCanvas();saveLocal();
+loadBackgroundAsset(project.backgroundAsset);syncUI();applyLayers();renderTimeline();renderScenes();resizeCanvas();saveLocal();
