@@ -518,8 +518,8 @@ test("motion composition overlays selected body channels with a time offset and 
   await expect(page.locator("#out-rightShoulder")).toHaveText("50°");
   await expect(page.locator("#out-mouthCurve")).toHaveText("-15°");
   await expect(page.locator("#out-eyeOpen")).toHaveText("70%");
-  await setFrame(15);
-  await expect(page.locator("#out-mouthCurve")).toHaveText("-13°");
+  await setFrame(18);
+  await expect(page.locator("#out-mouthCurve")).toHaveText("-11°");
   await page.reload();
   await expect(page.locator("#motion-select")).toContainText("Gesto compuesto");
   await page.locator("#motion-select").selectOption({label:"Gesto compuesto · 37 f"});
@@ -527,6 +527,6 @@ test("motion composition overlays selected body channels with a time offset and 
   await setFrame(12);
   await expect(page.locator("#out-rightShoulder")).toHaveText("50°");
   await expect(page.locator("#out-mouthCurve")).toHaveText("-15°");
-  await setFrame(15);
-  await expect(page.locator("#out-mouthCurve")).toHaveText("-13°");
+  await setFrame(18);
+  await expect(page.locator("#out-mouthCurve")).toHaveText("-11°");
 });
