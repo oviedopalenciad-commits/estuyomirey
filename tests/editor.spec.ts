@@ -469,3 +469,54 @@ test("facial expression presets update controls and can be saved as keyframes", 
   await expect(page.locator("#out-mouthCurve")).toHaveText("18°");
   await expect(page.locator("#out-brow")).toHaveText("-8°");
 });
+
+
+test("motion composition overlays selected body channels with a time offset and preserves source components", async ({ page }) => {
+  await page.goto("/");
+  const setFrame=async(value:number)=>page.locator("#scrubber").evaluate((el,value)=>{
+    const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));
+  },value);
+  const setValue=async(id:string,value:number)=>page.locator("#"+id).evaluate((el,value)=>{
+    const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));
+  },value);
+
+  await setFrame(0);
+  await setValue("rightShoulder",35);
+  await page.locator("#add-key").click();
+  await setFrame(24);
+  await setValue("rightShoulder",65);
+  await page.locator("#add-key").click();
+  await page.locator("#motion-name").fill("Base corporal");
+  await page.locator("#save-motion").click();
+
+  await setFrame(0);
+  await setValue("mouthCurve",-15);
+  await setValue("eyeOpen",70);
+  await page.locator("#add-key").click();
+  await setFrame(24);
+  await setValue("mouthCurve",15);
+  await setValue("eyeOpen",90);
+  await page.locator("#add-key").click();
+  await page.locator("#motion-name").fill("Expresión superpuesta");
+  await page.locator("#save-motion").click();
+
+  await page.locator("#motion-select").selectOption({label:/Base corporal/});
+  await page.locator("#compose-overlay-select").selectOption({label:/Expresión superpuesta/});
+  await page.locator("#compose-channel").selectOption("face");
+  await page.locator("#compose-offset").fill("12");
+  await page.locator("#compose-name").fill("Gesto compuesto");
+  await page.locator("#compose-motion").click();
+  await expect(page.locator("#motion-select")).toContainText("Gesto compuesto");
+
+  await setFrame(0);
+  await page.locator("#insert-motion").click();
+  await setFrame(12);
+  await expect(page.locator("#out-rightShoulder")).toHaveText("50°");
+  await expect(page.locator("#out-mouthCurve")).toHaveText("-15°");
+  await expect(page.locator("#out-eyeOpen")).toHaveText("70%");
+  await page.reload();
+  await expect(page.locator("#motion-select")).toContainText("Gesto compuesto");
+  await setFrame(12);
+  await expect(page.locator("#out-rightShoulder")).toHaveText("50°");
+  await expect(page.locator("#out-mouthCurve")).toHaveText("-15°");
+});
