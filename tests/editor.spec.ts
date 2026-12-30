@@ -388,3 +388,19 @@ test("saved motion clips persist and insert as editable timeline keyframes", asy
   await expect(page.locator("#total-frames")).toHaveText("265 fotogramas");
   await expect(page.locator("#track .key-dot")).toHaveCount(4);
 });
+
+
+test("motion libraries remain isolated by scene and saved clips can be deleted", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#motion-name").fill("Paso lateral");
+  await page.locator("#save-motion").click();
+  await expect(page.locator("#motion-select")).toContainText("Paso lateral");
+  await page.locator("#new-scene").click();
+  await expect(page.locator("#motion-select")).toContainText("Sin movimientos guardados");
+  await page.getByRole("button", { name: "Abrir escena Mi primera escena" }).click();
+  await expect(page.locator("#motion-select")).toContainText("Paso lateral");
+  await page.locator("#delete-motion").click();
+  await expect(page.locator("#motion-select")).toContainText("Sin movimientos guardados");
+  await page.reload();
+  await expect(page.locator("#motion-select")).toContainText("Sin movimientos guardados");
+});
