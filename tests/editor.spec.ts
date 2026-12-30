@@ -54,3 +54,31 @@ test("the character's wrist handle can be dragged in the viewport", async ({ pag
   await page.locator("#add-key").click();
   await expect(page.locator(".key-dot")).toHaveCount(2);
 });
+
+
+test("keyframes support saved easing curves and interpolate poses", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#scrubber").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "24";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#rightShoulder").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "60";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#add-key").click();
+  await expect(page.locator("#key-easing")).toBeEnabled();
+  await page.locator("#key-easing").selectOption("easeOut");
+  await page.reload();
+
+  await page.getByRole("button", { name: "Ir al fotograma clave 24" }).click();
+  await expect(page.locator("#key-easing")).toHaveValue("easeOut");
+  await page.locator("#scrubber").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "12";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#out-rightShoulder")).toHaveText("45°");
+});
