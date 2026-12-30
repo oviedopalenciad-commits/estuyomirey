@@ -431,3 +431,21 @@ test("personal motion library is shared across scenes and survives reloads", asy
   await page.reload();
   await expect(page.locator("#personal-motion-select")).toContainText("Biblioteca vacía");
 });
+
+
+test("facial expression controls animate and persist with keyframes", async ({ page }) => {
+  await page.goto("/");
+  for (const [id,value] of [["eyeOpen","25"],["mouthOpen","64"],["brow","18"]] as const) {
+    await page.locator("#"+id).evaluate((el,value) => {
+      const input=el as HTMLInputElement;input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));
+    },value);
+  }
+  await expect(page.locator("#out-eyeOpen")).toHaveText("25°");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("64°");
+  await expect(page.locator("#out-brow")).toHaveText("18°");
+  await page.locator("#add-key").click();
+  await page.reload();
+  await expect(page.locator("#out-eyeOpen")).toHaveText("25°");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("64°");
+  await expect(page.locator("#out-brow")).toHaveText("18°");
+});
