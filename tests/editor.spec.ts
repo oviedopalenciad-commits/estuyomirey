@@ -361,3 +361,30 @@ test("torso and head can be rotated directly with viewport handles", async ({ pa
   await page.mouse.up();
   await expect(page.locator("#out-head")).not.toHaveText("0°");
 });
+
+
+test("saved motion clips persist and insert as editable timeline keyframes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#scrubber").evaluate(el => {
+    const input=el as HTMLInputElement;input.value="24";input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#rightShoulder").evaluate(el => {
+    const input=el as HTMLInputElement;input.value="42";input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#add-key").click();
+  await page.locator("#motion-name").fill("Gesto de saludo");
+  await page.locator("#save-motion").click();
+  await expect(page.locator("#motion-select")).toContainText("Gesto de saludo");
+  await page.reload();
+  await expect(page.locator("#motion-select")).toContainText("Gesto de saludo");
+
+  await page.locator("#scrubber").evaluate(el => {
+    const input=el as HTMLInputElement;input.value="48";input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#insert-motion").click();
+  await expect(page.locator("#total-frames")).toHaveText("265 fotogramas");
+  await expect(page.locator("#track .key-dot")).toHaveCount(4);
+  await page.reload();
+  await expect(page.locator("#total-frames")).toHaveText("265 fotogramas");
+  await expect(page.locator("#track .key-dot")).toHaveCount(4);
+});
