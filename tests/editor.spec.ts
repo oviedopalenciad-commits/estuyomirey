@@ -440,12 +440,12 @@ test("facial expression controls animate and persist with keyframes", async ({ p
       const input=el as HTMLInputElement;input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));
     },value);
   }
-  await expect(page.locator("#out-eyeOpen")).toHaveText("25°");
-  await expect(page.locator("#out-mouthOpen")).toHaveText("64°");
+  await expect(page.locator("#out-eyeOpen")).toHaveText("25%");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("64%");
   await expect(page.locator("#out-brow")).toHaveText("18°");
   await page.locator("#add-key").click();
   await page.reload();
-  await expect(page.locator("#out-eyeOpen")).toHaveText("25°");
-  await expect(page.locator("#out-mouthOpen")).toHaveText("64°");
+  await expect(page.locator("#out-eyeOpen")).toHaveText("25%");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("64%");
   await expect(page.locator("#out-brow")).toHaveText("18°");
 });
