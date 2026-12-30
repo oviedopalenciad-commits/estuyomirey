@@ -4,6 +4,7 @@ type Pose = {
   rightShoulder: number; rightElbow: number;
   leftHip: number; rightHip: number;
   leftKnee: number; rightKnee: number;
+  eyeOpen: number; mouthOpen: number; brow: number;
 };
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
 type BackgroundAsset = { name: string; dataUrl: string };
@@ -11,7 +12,7 @@ type MotionClip = { id: string; name: string; duration: number; keyframes: Array
 type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset; motionLibrary?: MotionClip[] };
 type Scene = { id: string; project: Project };
 type Workspace = { schema: 1; activeSceneId: string; scenes: Scene[] };
-const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0 });
+const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0, eyeOpen: 100, mouthOpen: 0, brow: 0 });
 const completePose = (value: Partial<Pose>): Pose => ({ ...neutral(), ...value });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
@@ -63,6 +64,11 @@ root.innerHTML = `
       <div class="inspector-section"><div class="section-title">TRANSFORMACIÓN</div><p class="muted">Selecciona una articulación en el visor o ajusta sus valores.</p>
         <div class="control-group"><div class="control-label"><label for="head">Cabeza</label><output id="out-head">0°</output></div><input id="head" data-prop="head" type="range" min="-35" max="35" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="torso">Torso</label><output id="out-torso">0°</output></div><input id="torso" data-prop="torso" type="range" min="-25" max="25" value="0"></div>
+      </div>
+      <div class="inspector-section"><div class="section-title">EXPRESIÓN FACIAL</div>
+        <div class="control-group"><div class="control-label"><label for="eyeOpen">Apertura de ojos</label><output id="out-eyeOpen">100°</output></div><input id="eyeOpen" data-prop="eyeOpen" type="range" min="0" max="100" value="100"></div>
+        <div class="control-group"><div class="control-label"><label for="mouthOpen">Apertura de boca</label><output id="out-mouthOpen">0°</output></div><input id="mouthOpen" data-prop="mouthOpen" type="range" min="0" max="100" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="brow">Cejas</label><output id="out-brow">0°</output></div><input id="brow" data-prop="brow" type="range" min="-30" max="30" value="0"></div>
       </div>
       <div class="inspector-section"><div class="section-title">BRAZO IZQUIERDO</div>
         <div class="control-group"><div class="control-label"><label for="leftShoulder">Hombro</label><output id="out-leftShoulder">0°</output></div><input id="leftShoulder" data-prop="leftShoulder" type="range" min="-110" max="150" value="0"></div>
@@ -135,7 +141,7 @@ function validProject(p: Project): boolean {
     && Array.isArray(p.keyframes) && p.keyframes.length > 0
     && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))
     && (p.backgroundAsset === undefined || (typeof p.backgroundAsset.name === "string" && typeof p.backgroundAsset.dataUrl === "string" && p.backgroundAsset.dataUrl.length <= 3000000 && /^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundAsset.dataUrl)))
-    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10)))))
+    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13)))))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
       && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10)
@@ -462,8 +468,19 @@ function draw() {
   ctx.beginPath();ctx.ellipse(0,0,39,48,0,0,Math.PI*2);ctx.fillStyle="#bd8968";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#28251f";ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,-25,40,28,0,Math.PI,Math.PI*2);ctx.fillStyle="#211e1b";ctx.fill();
   for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(i*10,-42-Math.abs(i)*2,10,0,Math.PI*2);ctx.fill();}
-  circle({x:-13,y:-2},2.8,"#27221e");circle({x:13,y:-2},2.8,"#27221e");
-  ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.restore();
+  const eyeHeight=Math.max(.8,pose.eyeOpen/100*4.5);
+  for(const x of [-13,13]){
+    ctx.beginPath();ctx.ellipse(x,-2,4.4,eyeHeight,0,0,Math.PI*2);ctx.fillStyle="#f0dfc9";ctx.fill();
+    circle({x,y:-2},Math.max(.8,eyeHeight*.62),"#27221e");
+    ctx.save();ctx.translate(x,-12);ctx.rotate((x<0?-1:1)*pose.brow*Math.PI/180);ctx.beginPath();ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,-2.5,5,0);ctx.strokeStyle="#35251e";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.stroke();ctx.restore();
+  }
+  if(pose.mouthOpen>2){
+    ctx.beginPath();ctx.ellipse(0,18,4+pose.mouthOpen*.075,1.5+pose.mouthOpen*.13,0,0,Math.PI*2);ctx.fillStyle="#4c2524";ctx.fill();
+    if(pose.mouthOpen>45){ctx.beginPath();ctx.ellipse(0,24,3,1.5,0,0,Math.PI*2);ctx.fillStyle="#b86c63";ctx.fill();}
+  }else{
+    ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22+pose.brow*.04,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.restore();ctx.restore();
   // Contextual handles for arms, legs, torso and head.
   const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180;
   const torsoHandle={x:origin.x+45*Math.cos(torsoRad)+80*Math.sin(torsoRad),y:origin.y+45*Math.sin(torsoRad)-80*Math.cos(torsoRad)};
