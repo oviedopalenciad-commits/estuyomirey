@@ -57,6 +57,7 @@ root.innerHTML = `
         <div class="compose-motion"><div class="section-title">COMPOSICIÓN</div>
           <label for="compose-overlay-select">Movimiento superpuesto</label><select id="compose-overlay-select" aria-label="Movimiento que se superpone"><option value="">Selecciona otro movimiento</option></select>
           <label for="compose-channel">Partes que aporta</label><select id="compose-channel"><option value="face">Rostro</option><option value="upper">Cabeza y brazos</option><option value="lower">Piernas y caderas</option><option value="all">Cuerpo completo</option></select>
+          <label for="compose-easing">Transición de la superposición</label><select id="compose-easing"><option value="linear">Lineal</option><option value="easeIn">Acelerar</option><option value="easeOut">Desacelerar</option><option value="easeInOut" selected>Suave</option></select>
           <label for="compose-offset">Desfase respecto al inicio (fotogramas)</label><input id="compose-offset" type="number" min="-2400" max="2400" value="0">
           <input id="compose-name" aria-label="Nombre de la composición" placeholder="Nombre de la composición" maxlength="48">
           <button id="compose-motion" type="button" disabled>Combinar movimientos</button>
@@ -280,10 +281,10 @@ function composeMotions() {
   const offsets=new Set<number>([0,duration-1]);
   base.keyframes.forEach(key=>offsets.add(key.offset+shift));
   overlay.keyframes.forEach(key=>offsets.add(key.offset+offset+shift));
-  const chosen=MOTION_CHANNELS[channels],keyframes=[...offsets].filter(value=>value>=0&&value<duration).sort((a,b)=>a-b).map(at=>{
+  const chosen=MOTION_CHANNELS[channels],easing=$<HTMLSelectElement>("#compose-easing").value as Keyframe["easing"],keyframes=[...offsets].filter(value=>value>=0&&value<duration).sort((a,b)=>a-b).map(at=>{
     const basePose=evaluateMotionClip(base,at-shift),overlayPose=evaluateMotionClip(overlay,at-shift-offset);
     const result=completePose(basePose);chosen.forEach(channel=>result[channel]=overlayPose[channel]);
-    return {offset:at,pose:result,easing:"easeInOut" as const};
+    return {offset:at,pose:result,easing:easing??"easeInOut"};
   });
   const inherited=(clip:MotionClip,componentOffset:number,channel:MotionChannel):MotionComponent[]=>{
     if(!clip.components?.length)return [{clipId:clip.id,name:clip.name,offset:componentOffset,channels:channel}];
