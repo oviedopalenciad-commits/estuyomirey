@@ -558,6 +558,17 @@ function drawLimb(a: Point,b: Point,width:number,color:string) {
   ctx.beginPath();ctx.moveTo(a.x+nx*(innerStart*.45),a.y+ny*(innerStart*.45));ctx.lineTo(b.x+nx*(innerEnd*.45),b.y+ny*(innerEnd*.45));ctx.stroke();ctx.restore();
 }
 function circle(p:Point,r:number,color:string) {ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+function drawHand(wrist:Point,angle:number) {
+  ctx.save();ctx.translate(wrist.x,wrist.y);ctx.rotate(angle);
+  ctx.beginPath();ctx.moveTo(-5,-7);ctx.quadraticCurveTo(1,-11,7,-6);ctx.lineTo(13,-4);ctx.quadraticCurveTo(19,0,15,7);ctx.quadraticCurveTo(11,13,3,11);ctx.lineTo(-4,7);ctx.quadraticCurveTo(-8,1,-5,-7);ctx.closePath();
+  ctx.fillStyle="#d39b77";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#28251f";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(13,-12);ctx.quadraticCurveTo(16,-14,17,-10);ctx.lineTo(14,-3);
+  ctx.moveTo(11,-3);ctx.lineTo(18,-8);ctx.quadraticCurveTo(21,-8,20,-4);ctx.lineTo(15,2);
+  ctx.moveTo(12,1);ctx.lineTo(19,-1);ctx.quadraticCurveTo(22,1,19,4);ctx.lineTo(14,7);
+  ctx.strokeStyle="#28251f";ctx.lineWidth=3.5;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+  ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(13,-11);ctx.moveTo(11,-3);ctx.lineTo(17,-7);ctx.moveTo(12,1);ctx.lineTo(18,1);ctx.strokeStyle="#d39b77";ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+}
 function draw() {
   const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),scale=Math.min(rect.width/900,rect.height/640);
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
@@ -593,7 +604,7 @@ function draw() {
   // Arms
   const left=armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180);
   const right=armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180);
-  for (const arm of [left,right]) { drawLimb(arm.shoulder,arm.elbow,23,"#b98260");circle(arm.elbow,11,"#b98260");drawLimb(arm.elbow,arm.wrist,19,"#b98260");circle(arm.wrist,9,"#d39b77"); }
+  for (const arm of [left,right]) { drawLimb(arm.shoulder,arm.elbow,23,"#b98260");circle(arm.elbow,11,"#b98260");drawLimb(arm.elbow,arm.wrist,19,"#b98260");drawHand(arm.wrist,Math.atan2(arm.wrist.y-arm.elbow.y,arm.wrist.x-arm.elbow.x)); }
   // Neck and head follow the torso as a connected upper-body hierarchy.
   ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
   ctx.fillStyle="#b98260";ctx.fillRect(-12,-172,24,35);
