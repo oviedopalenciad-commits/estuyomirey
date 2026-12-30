@@ -557,3 +557,36 @@ test("generated blink creates editable open-close-reopen poses and preserves oth
   await expect(page.locator("#out-eyeOpen")).toHaveText("4%");
   await expect(page.locator("#out-mouthCurve")).toHaveText("12°");
 });
+
+
+test("body follow-through generates editable overshoot recoil and settle poses", async ({ page }) => {
+  await page.goto("/");
+  const setFrame=async(value:number)=>page.locator("#scrubber").evaluate((el,value)=>{
+    const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));
+  },value);
+  const setValue=async(id:string,value:number)=>page.locator("#"+id).evaluate((el,value)=>{
+    const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));
+  },value);
+  await setFrame(0);
+  await setValue("torso",0);
+  await page.locator("#add-key").click();
+  await setFrame(24);
+  await setValue("torso",20);
+  await setValue("head",12);
+  await setValue("rightShoulder",40);
+  await page.locator("#add-key").click();
+  await page.locator("#add-follow-through").click();
+  await expect(page.locator("#track .key-dot")).toHaveCount(5);
+  await expect(page.locator("#frame-label")).toHaveText("F 027");
+  const read=async(id:string)=>Number((await page.locator("#out-"+id).textContent())?.replace("°",""));
+  const overshoot=await read("torso");
+  expect(overshoot).toBeGreaterThan(20);
+  await setFrame(31);
+  const recoil=await read("torso");
+  expect(recoil).toBeLessThan(20);
+  await setFrame(36);
+  expect(await read("torso")).toBeCloseTo(20,0);
+  await page.reload();
+  await setFrame(27);
+  expect(await read("torso")).toBeGreaterThan(20);
+});
