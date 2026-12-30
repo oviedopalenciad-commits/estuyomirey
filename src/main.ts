@@ -132,8 +132,8 @@ function addKey() {
   snapshot();
   const existing = keyAt(frame);
   if (existing) { existing.pose = clone(pose); selectedKey = existing.id; }
-  else { const key = { id: "key-" + crypto.randomUUID(), frame, pose: clone(pose), easing: $("select#key-easing").value as Keyframe["easing"] }; project.keyframes.push(key); selectedKey = key.id; }
-  saveLocal(); renderTimeline(); notify("Fotograma clave guardado en " + frame + ".");
+  else { const key = { id: "key-" + crypto.randomUUID(), frame, pose: clone(pose), easing: "easeInOut" }; project.keyframes.push(key); selectedKey = key.id; }
+  saveLocal(); syncUI(); renderTimeline(); notify("Fotograma clave guardado en " + frame + ".");
 }
 function removeKey() {
   const key = keyAt(frame);
