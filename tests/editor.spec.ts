@@ -460,8 +460,12 @@ test("facial expression presets update controls and can be saved as keyframes", 
   await expect(page.locator("#out-eyeOpen")).toHaveText("100%");
   await expect(page.locator("#out-mouthOpen")).toHaveText("72%");
   await expect(page.locator("#out-brow")).toHaveText("-22°");
+  await page.locator('[data-expression="happy"]').click();
+  await expect(page.locator("#out-mouthCurve")).toHaveText("18°");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("8%");
   await page.locator("#add-key").click();
   await page.reload();
-  await expect(page.locator("#out-mouthOpen")).toHaveText("72%");
-  await expect(page.locator("#out-brow")).toHaveText("-22°");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("8%");
+  await expect(page.locator("#out-mouthCurve")).toHaveText("18°");
+  await expect(page.locator("#out-brow")).toHaveText("-8°");
 });
