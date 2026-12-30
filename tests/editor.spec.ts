@@ -36,6 +36,7 @@ test("project export creates a portable JSON file", async ({ page }) => {
 
 test("the character's wrist handle can be dragged in the viewport", async ({ page }) => {
   await page.goto("/");
+  await page.locator("#scrubber").evaluate((el) => { const input = el as HTMLInputElement; input.value = "10"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   const canvas = page.locator("#stage");
   const box = await canvas.boundingBox();
   expect(box).not.toBeNull();
