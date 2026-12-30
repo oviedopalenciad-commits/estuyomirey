@@ -171,3 +171,58 @@ test("background image assets load, save with the project and render into the ca
   await expect(page.locator("#background-name")).toHaveText("escenario.png");
   await expect.poll(pixel).toEqual([220, 40, 60, 255]);
 });
+
+
+test("scenes are independent, persist across reloads and can be duplicated and deleted", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#project-name").fill("Plano principal");
+  await page.locator("#project-name").press("Enter");
+  await page.locator("#scrubber").evaluate(el => { const input=el as HTMLInputElement; input.value="24"; input.dispatchEvent(new Event("input",{bubbles:true})); });
+  await page.locator("#rightShoulder").fill("55");
+  await page.locator("#add-key").click();
+
+  await page.locator("#new-scene").click();
+  await expect(page.locator("#scene-list .scene-item")).toHaveCount(2);
+  await expect(page.locator("#project-name")).toHaveValue("Escena 02");
+  await expect(page.locator(".key-dot")).toHaveCount(1);
+  await page.locator("#rightShoulder").fill("-30");
+  await page.locator("#add-key").click();
+
+  await page.getByRole("button", { name: "Abrir escena Plano principal" }).click();
+  await expect(page.locator("#project-name")).toHaveValue("Plano principal");
+  await page.getByRole("button", { name: "Ir al fotograma clave 24" }).click();
+  await expect(page.locator("#out-rightShoulder")).toHaveText("55°");
+
+  await page.locator("#duplicate-scene").click();
+  await expect(page.locator("#scene-list .scene-item")).toHaveCount(3);
+  await expect(page.locator("#project-name")).toHaveValue("Plano principal — copia");
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#delete-scene").click();
+  await expect(page.locator("#scene-list .scene-item")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator("#scene-list .scene-item")).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Abrir escena Plano principal" })).toBeVisible();
+});
+
+test("workspace export and import preserve all scenes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#new-scene").click();
+  await page.locator("#project-name").fill("Secuencia B");
+  await page.locator("#project-name").press("Enter");
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export").click();
+  const download = await downloadPromise;
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  const fs = await import("node:fs/promises");
+  const contents = await fs.readFile(path!, "utf8");
+  const workspace = JSON.parse(contents);
+  expect(workspace.scenes).toHaveLength(2);
+  expect(workspace.scenes.some((scene: { project: { name: string } }) => scene.project.name === "Secuencia B")).toBeTruthy();
+
+  await page.locator("#new-scene").click();
+  await page.locator("#import").click();
+  await page.locator("#file").setInputFiles({ name: "backup.mirey.json", mimeType: "application/json", buffer: Buffer.from(contents) });
+  await expect(page.locator("#scene-list .scene-item")).toHaveCount(2);
+  await expect(page.locator("#project-name")).toHaveValue("Secuencia B");
+});
