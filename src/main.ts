@@ -84,7 +84,7 @@ let backgroundImage: HTMLImageElement | null = null;
 let frame = 0, playing = false, raf = 0, lastTime = 0, accumulator = 0;
 let pose: Pose = evaluate(frame);
 let selectedKey = "";
-let drag: "left" | "right" | "leftLeg" | "rightLeg" | null = null;
+let drag: "left" | "right" | "leftLeg" | "rightLeg" | "head" | "torso" | null = null;
 let undoStack: string[] = [], redoStack: string[] = [];
 let toastTimer = 0;
 
@@ -365,9 +365,13 @@ function draw() {
   for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(i*10,-42-Math.abs(i)*2,10,0,Math.PI*2);ctx.fill();}
   circle({x:-13,y:-2},2.8,"#27221e");circle({x:13,y:-2},2.8,"#27221e");
   ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.restore();
-  // Interactive controls
-  const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist},{id:"leftLeg",p:leftLeg.ankle},{id:"rightLeg",p:rightLeg.ankle}];
-  handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":h.id.includes("Leg")?"#d6b98c":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
+  // Contextual handles for arms, legs, torso and head.
+  const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180;
+  const torsoHandle={x:origin.x+45*Math.cos(torsoRad)+80*Math.sin(torsoRad),y:origin.y+45*Math.sin(torsoRad)-80*Math.cos(torsoRad)};
+  const headCenter={x:origin.x+210*Math.sin(torsoRad),y:origin.y-210*Math.cos(torsoRad)};
+  const headHandle={x:headCenter.x+34*Math.cos(headRad),y:headCenter.y+34*Math.sin(headRad)};
+  const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist},{id:"leftLeg",p:leftLeg.ankle},{id:"rightLeg",p:rightLeg.ankle},{id:"torso",p:torsoHandle},{id:"head",p:headHandle}];
+  handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":h.id.includes("Leg")?"#d6b98c":h.id==="head"?"#d6a7a0":h.id==="torso"?"#c6b48d":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
   // Joint markers
   [left.shoulder,right.shoulder,left.elbow,right.elbow].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle="#e8c7a7";ctx.fill();});
 }
@@ -398,15 +402,34 @@ canvas.addEventListener("pointerdown",e=>{
   const p=pointerPoint(e),candidates=[
     {id:"left" as const,p:armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180).wrist},
     {id:"right" as const,p:armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180).wrist},
-    {id:"leftLeg" as const,p:legPoints(-1).ankle},{id:"rightLeg" as const,p:legPoints(1).ankle}
+    {id:"leftLeg" as const,p:legPoints(-1).ankle},{id:"rightLeg" as const,p:legPoints(1).ankle},
+    {id:"torso" as const,p:{x:origin.x+45*Math.cos(pose.torso*Math.PI/180)+80*Math.sin(pose.torso*Math.PI/180),y:origin.y+45*Math.sin(pose.torso*Math.PI/180)-80*Math.cos(pose.torso*Math.PI/180)}},
+    {id:"head" as const,p:{x:origin.x+210*Math.sin(pose.torso*Math.PI/180)+34*Math.cos((pose.torso+pose.head)*Math.PI/180),y:origin.y-210*Math.cos(pose.torso*Math.PI/180)+34*Math.sin((pose.torso+pose.head)*Math.PI/180)}}
   ].map(item=>({...item,distance:Math.hypot(p.x-item.p.x,p.y-item.p.y)})).sort((a,b)=>a.distance-b.distance);
   if(candidates[0].distance>28)return;
   drag=candidates[0].id;canvas.setPointerCapture(e.pointerId);
-  $("span#drag-status").textContent=drag.includes("Leg")?"Moviendo pierna "+(drag==="leftLeg"?"izquierda":"derecha"):"Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
+  $("span#drag-status").textContent=drag==="head"?"Girando cabeza":drag==="torso"?"Girando torso":drag.includes("Leg")?"Moviendo pierna "+(drag==="leftLeg"?"izquierda":"derecha"):"Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
 });
-canvas.addEventListener("pointermove",e=>{if(!drag)return;const target=pointerPoint(e);if(drag==="leftLeg"||drag==="rightLeg")solveDraggedLeg(drag,target);else solveDraggedArm(drag,target);});
+canvas.addEventListener("pointermove",e=>{
+  if(!drag)return;const target=pointerPoint(e);
+  if(drag==="leftLeg"||drag==="rightLeg")solveDraggedLeg(drag,target);
+  else if(drag==="head"||drag==="torso")solveDraggedBody(drag,target);
+  else solveDraggedArm(drag,target);
+});
 function endDrag(){if(drag){drag=null;$("span#drag-status").textContent="Pose modificada · crea una clave para guardarla";draw();}}
 canvas.addEventListener("pointerup",endDrag);canvas.addEventListener("pointercancel",endDrag);
+function solveDraggedBody(part:"head"|"torso",target:Point) {
+  const torso=pose.torso*Math.PI/180;
+  if(part==="torso"){
+    const angle=Math.atan2(target.x-origin.x,origin.y-target.y)*180/Math.PI;
+    pose.torso=Math.max(-25,Math.min(25,angle- Math.atan2(45,80)*180/Math.PI));
+  } else {
+    const center={x:origin.x+210*Math.sin(torso),y:origin.y-210*Math.cos(torso)};
+    const angle=Math.atan2(target.x-center.x,center.y-target.y)*180/Math.PI;
+    pose.head=Math.max(-35,Math.min(35,angle-pose.torso-90));
+  }
+  syncUI();draw();
+}
 function solveDraggedLeg(side:"leftLeg"|"rightLeg",target:Point) {
   const sign=side==="rightLeg"?1:-1,points=legPoints(sign as -1|1);
   const currentHip=side==="rightLeg"?pose.rightHip:pose.leftHip,currentKnee=side==="rightLeg"?pose.rightKnee:pose.leftKnee;
