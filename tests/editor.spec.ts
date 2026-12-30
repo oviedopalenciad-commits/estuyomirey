@@ -258,3 +258,19 @@ test("head and shoulder pivots follow torso rotation instead of separating", asy
   expect(after).not.toEqual(before);
   expect(after).toEqual([189, 137, 104]);
 });
+
+
+test("dragging an arm still solves the joint from its rotated shoulder pivot", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#torso").fill("25");
+  const box = await page.locator("#stage").boundingBox();
+  expect(box).not.toBeNull();
+  const scale = Math.min(box!.width / 900, box!.height / 640);
+  const offsetX = (box!.width - 900 * scale) / 2, offsetY = (box!.height - 640 * scale) / 2;
+  const startX = box!.x + offsetX + 601 * scale, startY = box!.y + offsetY + 423 * scale;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 24, startY - 16, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#out-rightShoulder")).not.toHaveText("0°");
+});
