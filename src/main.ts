@@ -141,10 +141,10 @@ function removeKey() {
   pose = evaluate(frame); saveLocal(); syncUI(); renderTimeline(); draw(); notify("Fotograma clave eliminado.");
 }
 function syncUI() {
-  $("input#project-name").value = project.name;
-  $("input#duration").value = String(project.duration);
-  $("input#scrubber").max = String(project.duration - 1);
-  $("input#scrubber").value = String(frame);
+  $<HTMLInputElement>("input#project-name").value = project.name;
+  $<HTMLInputElement>("input#duration").value = String(project.duration);
+  $<HTMLInputElement>("input#scrubber").max = String(project.duration - 1);
+  $<HTMLInputElement>("input#scrubber").value = String(frame);
   $("span#frame-label").textContent = "F " + String(frame).padStart(3,"0");
   $("span#time-readout").textContent = timecode(frame);
   $("span#total-frames").textContent = project.duration + " fotogramas";
@@ -295,5 +295,5 @@ window.addEventListener("keydown",e=>{
   if(e.key==="ArrowLeft"&&!playing)setFrame(frame-1);
 });
 window.addEventListener("resize",resizeCanvas);
-$("input#project-name").value=project.name;
+$<HTMLInputElement>("input#project-name").value=project.name;
 syncUI();renderTimeline();resizeCanvas();saveLocal();
