@@ -298,7 +298,8 @@ test("knees bend independently, animate, and persist after reload", async ({ pag
 
 
 test("legacy projects without knee fields open with neutral knees", async ({ page }) => {
-  await page.addInitScript(() => {
+  await page.goto("/");
+  await page.evaluate(() => {
     localStorage.setItem("estudio-mirey.project.v1", JSON.stringify({
       schema: 1, name: "Proyecto anterior", fps: 24, duration: 240,
       keyframes: [{ id: "legacy-key", frame: 0, pose: {
@@ -308,7 +309,7 @@ test("legacy projects without knee fields open with neutral knees", async ({ pag
       layers: { character: true, background: true }
     }));
   });
-  await page.goto("/");
+  await page.reload();
   await expect(page.locator("#project-name")).toHaveValue("Proyecto anterior");
   await expect(page.locator("#out-leftKnee")).toHaveText("0°");
   await expect(page.locator("#out-rightKnee")).toHaveText("0°");
