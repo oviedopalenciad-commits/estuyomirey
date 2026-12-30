@@ -226,3 +226,18 @@ test("workspace export and import preserve all scenes", async ({ page }) => {
   await expect(page.locator("#scene-list .scene-item")).toHaveCount(2);
   await expect(page.locator("#project-name")).toHaveValue("Secuencia B");
 });
+
+
+test("the torso is positioned below the head and above the pelvis", async ({ page }) => {
+  await page.goto("/");
+  const torsoPixel = await page.locator("#stage").evaluate(el => {
+    const canvas = el as HTMLCanvasElement;
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / 900, rect.height / 640);
+    const dpr = canvas.width / rect.width;
+    const x = Math.round(((rect.width - 900 * scale) / 2 + 450 * scale) * dpr);
+    const y = Math.round(((rect.height - 640 * scale) / 2 + 300 * scale) * dpr);
+    return Array.from(canvas.getContext("2d")!.getImageData(x, y, 1, 1).data).slice(0, 3);
+  });
+  expect(torsoPixel).toEqual([53, 51, 46]);
+});
