@@ -610,3 +610,21 @@ test("feet rotate independently, render at the ankle, and persist through animat
   await expect(page.locator("#out-leftFoot")).toHaveText("0°");
   await expect(page.locator("#out-rightFoot")).toHaveText("0°");
 });
+ 
+test("weight transfer shifts the upper-body rig and persists through keyframes", async ({ page }) => {
+  await page.goto("/");
+  const canvas = page.locator("#stage");
+  const before = await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL());
+  await page.locator("#weightShift").evaluate(el => {
+    const input = el as HTMLInputElement;
+    input.value = "18";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#out-weightShift")).toHaveText("18 px");
+  const shifted = await canvas.evaluate(el => (el as HTMLCanvasElement).toDataURL());
+  expect(shifted).not.toBe(before);
+  await page.locator("#add-key").click();
+  await page.reload();
+  await expect(page.locator("#weightShift")).toHaveValue("18");
+  await expect(page.locator("#out-weightShift")).toHaveText("18 px");
+});
