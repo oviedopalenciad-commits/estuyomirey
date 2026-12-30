@@ -477,7 +477,7 @@ function draw() {
     circle({x,y:-2},Math.max(.8,eyeHeight*.62),"#27221e");
     ctx.save();ctx.translate(x,-12);ctx.rotate((x<0?-1:1)*pose.brow*Math.PI/180);ctx.beginPath();ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,-2.5,5,0);ctx.strokeStyle="#35251e";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.stroke();ctx.restore();
   }
-  if(pose.mouthOpen>2){
+  if(pose.mouthOpen>20){
     ctx.beginPath();ctx.ellipse(0,18-pose.mouthCurve*.08,4+pose.mouthOpen*.075,1.5+pose.mouthOpen*.13,0,0,Math.PI*2);ctx.fillStyle="#4c2524";ctx.fill();
     if(pose.mouthOpen>45){ctx.beginPath();ctx.ellipse(0,24,3,1.5,0,0,Math.PI*2);ctx.fillStyle="#b86c63";ctx.fill();}
   }else{
