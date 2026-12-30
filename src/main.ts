@@ -217,7 +217,7 @@ function validMotionClip(value: unknown): value is MotionClip {
   const clip=value as MotionClip;
   return typeof clip.id==="string"&&typeof clip.name==="string"&&clip.name.length>0&&Number.isInteger(clip.duration)&&clip.duration>=1&&clip.duration<=2400
     &&Array.isArray(clip.keyframes)&&clip.keyframes.length>0&&clip.keyframes.length<=200
-    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10||Object.keys(key.pose).length===13||Object.keys(key.pose).length===14)&&Object.values(key.pose).every(v=>Number.isFinite(v)))
+    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10||Object.keys(key.pose).length===13||Object.keys(key.pose).length===14||Object.keys(key.pose).length===16)&&Object.values(key.pose).every(v=>Number.isFinite(v)))
     &&(clip.components===undefined||(Array.isArray(clip.components)&&clip.components.length<=400&&clip.components.every(part=>typeof part.clipId==="string"&&typeof part.name==="string"&&Number.isInteger(part.offset)&&["all","face","upper","lower"].includes(part.channels))));
 }
 function loadPersonalMotions(): MotionClip[] {
