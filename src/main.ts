@@ -5,7 +5,8 @@ type Pose = {
   leftHip: number; rightHip: number;
 };
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
-type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean } };
+type BackgroundAsset = { name: string; dataUrl: string };
+type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset };
 const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0 });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
@@ -22,9 +23,9 @@ root.innerHTML = `
     <aside class="left-panel">
       <div class="panel-heading"><span>ESCENA</span></div>
       <button class="scene-item active"><span class="scene-dot"></span><span><b>Escena 01</b><small>Personaje principal</small></span></button>
-      <div class="panel-heading layers-heading"><span>CAPAS</span></div>
+      <div class="panel-heading layers-heading"><span>CAPAS</span><div><button id="import-background" title="Importar imagen de fondo">＋</button><button id="remove-background" title="Quitar imagen de fondo" disabled>×</button></div><input id="background-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
       <button class="layer-item selected" data-layer="character" aria-pressed="true"><span>◉</span><span>Personaje</span><small>Rig 2D</small></button>
-      <button class="layer-item" data-layer="background" aria-pressed="true"><span>▧</span><span>Fondo</span><small>Guía</small></button>
+      <button class="layer-item" data-layer="background" aria-pressed="true"><span>▧</span><span>Fondo</span><small id="background-name">Guía</small></button>
       <div class="left-tip"><b>Atajos</b><p>Espacio · Reproducir</p><p>Ctrl + Z · Deshacer</p><p>Ctrl + Y · Rehacer</p><p>Supr · Quitar clave</p></div>
     </aside>
     <section class="center">
@@ -72,6 +73,7 @@ const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
 const ctx = canvas.getContext("2d")!;
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 let project: Project = loadProject();
+let backgroundImage: HTMLImageElement | null = null;
 let frame = 0, playing = false, raf = 0, lastTime = 0, accumulator = 0;
 let pose: Pose = evaluate(frame);
 let selectedKey = "";
@@ -92,6 +94,7 @@ function validProject(p: Project): boolean {
     && Number.isInteger(p.duration) && p.duration >= 24 && p.duration <= 2400
     && Array.isArray(p.keyframes) && p.keyframes.length > 0
     && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))
+    && (p.backgroundAsset === undefined || (typeof p.backgroundAsset.name === "string" && typeof p.backgroundAsset.dataUrl === "string" && p.backgroundAsset.dataUrl.length <= 3000000 && /^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundAsset.dataUrl)))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
       && Object.values(k.pose).length === 8
@@ -103,7 +106,7 @@ function saveLocal() {
   catch { $("span#save-state").textContent = "No se pudo guardar"; notify("No hay espacio disponible para guardar localmente."); }
 }
 function snapshot() { undoStack.push(JSON.stringify(project)); if (undoStack.length > 80) undoStack.shift(); redoStack = []; }
-function restore(raw: string) { project = JSON.parse(raw) as Project; project.layers ??= { character: true, background: true }; frame = Math.min(frame, project.duration - 1); pose = evaluate(frame); syncUI(); applyLayers(); saveLocal(); draw(); }
+function restore(raw: string) { project = JSON.parse(raw) as Project; project.layers ??= { character: true, background: true }; loadBackgroundAsset(project.backgroundAsset); frame = Math.min(frame, project.duration - 1); pose = evaluate(frame); syncUI(); applyLayers(); saveLocal(); draw(); }
 function undo() { const old = undoStack.pop(); if (!old) return; redoStack.push(JSON.stringify(project)); restore(old); notify("Cambio deshecho."); }
 function redo() { const next = redoStack.pop(); if (!next) return; undoStack.push(JSON.stringify(project)); restore(next); notify("Cambio restaurado."); }
 function notify(message: string) { const el = $("div#toast"); el.textContent = message; el.classList.add("show"); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => el.classList.remove("show"), 1900); }
@@ -144,6 +147,41 @@ function removeKey() {
   pose = evaluate(frame); saveLocal(); syncUI(); renderTimeline(); draw(); notify("Fotograma clave eliminado.");
 }
 
+
+function loadBackgroundAsset(asset?: BackgroundAsset) {
+  backgroundImage = null;
+  if (!asset) { draw(); return; }
+  const image = new Image();
+  image.onload = () => { backgroundImage = image; draw(); };
+  image.onerror = () => { backgroundImage = null; draw(); notify("No se pudo decodificar la imagen de fondo."); };
+  image.src = asset.dataUrl;
+}
+function importBackground(file: File) {
+  if (!["image/png","image/jpeg","image/webp"].includes(file.type)) { notify("Usa una imagen PNG, JPEG o WebP."); return; }
+  if (file.size > 2 * 1024 * 1024) { notify("La imagen debe pesar 2 MB o menos."); return; }
+  const reader = new FileReader();
+  reader.onerror = () => notify("No se pudo leer el archivo de imagen.");
+  reader.onload = () => {
+    const dataUrl = String(reader.result), image = new Image();
+    image.onerror = () => notify("El archivo no contiene una imagen válida.");
+    image.onload = () => {
+      snapshot();
+      project.backgroundAsset = { name: file.name, dataUrl };
+      backgroundImage = image;
+      project.layers ??= { character: true, background: true };
+      project.layers.background = true;
+      applyLayers(); saveLocal(); notify("Fondo importado: " + file.name);
+    };
+    image.src = dataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+function removeBackground() {
+  if (!project.backgroundAsset) { notify("No hay una imagen de fondo importada."); return; }
+  snapshot(); delete project.backgroundAsset; backgroundImage = null;
+  applyLayers(); saveLocal(); notify("Imagen de fondo retirada.");
+}
+
 function applyLayers() {
   const layers = project.layers ?? (project.layers = { character: true, background: true });
   canvas.style.opacity = "1";
@@ -155,6 +193,8 @@ function applyLayers() {
     button.classList.toggle("hidden", !visible);
     button.setAttribute("aria-pressed", String(visible));
   });
+  $("#background-name").textContent = project.backgroundAsset?.name ?? "Guía";
+  $<HTMLButtonElement>("#remove-background").disabled = !project.backgroundAsset;
   draw();
 }
 
@@ -255,12 +295,18 @@ function draw() {
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
   if (project.layers?.background !== false) {
     ctx.fillStyle = "#262721"; ctx.fillRect(0,0,rect.width,rect.height);
-    const glow = ctx.createRadialGradient(rect.width/2,rect.height*.48,0,rect.width/2,rect.height*.48,Math.max(rect.width,rect.height)*.7);
-    glow.addColorStop(0,"rgba(69,68,59,.34)"); glow.addColorStop(1,"rgba(38,39,33,0)");
-    ctx.fillStyle = glow; ctx.fillRect(0,0,rect.width,rect.height);
-    ctx.strokeStyle = "rgba(255,255,255,.035)"; ctx.lineWidth = 1;
-    for(let x=0;x<rect.width;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,rect.height);ctx.stroke();}
-    for(let y=0;y<rect.height;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(rect.width,y);ctx.stroke();}
+    if (backgroundImage) {
+      const scale = Math.max(rect.width / backgroundImage.naturalWidth, rect.height / backgroundImage.naturalHeight);
+      const width = backgroundImage.naturalWidth * scale, height = backgroundImage.naturalHeight * scale;
+      ctx.drawImage(backgroundImage, (rect.width-width)/2, (rect.height-height)/2, width, height);
+    } else {
+      const glow = ctx.createRadialGradient(rect.width/2,rect.height*.48,0,rect.width/2,rect.height*.48,Math.max(rect.width,rect.height)*.7);
+      glow.addColorStop(0,"rgba(69,68,59,.34)"); glow.addColorStop(1,"rgba(38,39,33,0)");
+      ctx.fillStyle = glow; ctx.fillRect(0,0,rect.width,rect.height);
+      ctx.strokeStyle = "rgba(255,255,255,.035)"; ctx.lineWidth = 1;
+      for(let x=0;x<rect.width;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,rect.height);ctx.stroke();}
+      for(let y=0;y<rect.height;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(rect.width,y);ctx.stroke();}
+    }
   }
   if (project.layers?.character === false) return;
   const ox=(rect.width-900*scale)/2,oy=(rect.height-640*scale)/2;ctx.translate(ox,oy);ctx.scale(scale,scale);
@@ -394,7 +440,7 @@ function exportProject() {
   a.href=url;a.download=(project.name.trim().replace(/[^a-z0-9-_]+/gi,"-")||"proyecto")+".mirey.json";a.click();URL.revokeObjectURL(url);notify("Proyecto exportado.");
 }
 function importProject(file:File) {
-  const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result)) as Project;if(!validProject(parsed))throw new Error("El archivo no es un proyecto Mirey válido.");snapshot();project=parsed;project.layers ??= { character: true, background: true };frame=0;pose=evaluate(0);selectedKey="";saveLocal();syncUI();applyLayers();renderTimeline();draw();notify("Proyecto importado correctamente.");}catch(err){notify(err instanceof Error?err.message:"No se pudo importar el archivo.");}};reader.readAsText(file);
+  const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result)) as Project;if(!validProject(parsed))throw new Error("El archivo no es un proyecto Mirey válido.");snapshot();project=parsed;project.layers ??= { character: true, background: true };loadBackgroundAsset(project.backgroundAsset);frame=0;pose=evaluate(0);selectedKey="";saveLocal();syncUI();applyLayers();renderTimeline();draw();notify("Proyecto importado correctamente.");}catch(err){notify(err instanceof Error?err.message:"No se pudo importar el archivo.");}};reader.readAsText(file);
 }
 // Inspector controls update the live pose; a keyframe makes the edit part of the animation.
 document.querySelectorAll<HTMLInputElement>("[data-prop]").forEach(input=>{
@@ -411,6 +457,9 @@ function toggleStop(){if(playing)togglePlay();}
 $("button#undo").addEventListener("click",undo);$("button#redo").addEventListener("click",redo);
 $("button#neutral-pose").addEventListener("click",()=>{pose=neutral();syncUI();draw();notify("Pose neutral preparada. Guarda una clave para conservarla.");});
 $("button#export").addEventListener("click",exportProject);
+$("button#import-background").addEventListener("click",()=>$<HTMLInputElement>("#background-file").click());
+$("input#background-file").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;if(input.files?.[0])importBackground(input.files[0]);input.value="";});
+$("button#remove-background").addEventListener("click",removeBackground);
 $("button#render-video").addEventListener("click",()=>{void exportVideo();});
 $("button#import").addEventListener("click",()=>$<HTMLInputElement>("#file").click());
 $("input#file").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;if(input.files?.[0])importProject(input.files[0]);input.value="";});
@@ -429,4 +478,4 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("resize",resizeCanvas);
 $<HTMLInputElement>("input#project-name").value=project.name;
-syncUI();applyLayers();renderTimeline();resizeCanvas();saveLocal();
+loadBackgroundAsset(project.backgroundAsset);syncUI();applyLayers();renderTimeline();resizeCanvas();saveLocal();
