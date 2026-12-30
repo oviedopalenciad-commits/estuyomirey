@@ -184,7 +184,7 @@ function validMotionClip(value: unknown): value is MotionClip {
   const clip=value as MotionClip;
   return typeof clip.id==="string"&&typeof clip.name==="string"&&clip.name.length>0&&Number.isInteger(clip.duration)&&clip.duration>=1&&clip.duration<=2400
     &&Array.isArray(clip.keyframes)&&clip.keyframes.length>0&&clip.keyframes.length<=200
-    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10)&&Object.values(key.pose).every(v=>Number.isFinite(v)));
+    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10||Object.keys(key.pose).length===13)&&Object.values(key.pose).every(v=>Number.isFinite(v)));
 }
 function loadPersonalMotions(): MotionClip[] {
   try{const raw=localStorage.getItem(PERSONAL_MOTION_STORAGE);if(!raw)return[];const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.filter(validMotionClip).slice(0,300):[];}catch{return[];}
