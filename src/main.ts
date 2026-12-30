@@ -176,7 +176,7 @@ function setFrame(next: number) { frame = Math.max(0, Math.min(project.duration 
 function setPoseValue(prop: keyof Pose, value: number) {
   pose = { ...pose, [prop]: value };
   const input = $<HTMLInputElement>("#" + prop); input.value = String(Math.round(value * 10) / 10);
-  $("#out-" + prop).textContent = Math.round(value) + "°";
+  $("#out-" + prop).textContent = formatPoseValue(prop,value);
   draw();
 }
 function validMotionClip(value: unknown): value is MotionClip {
@@ -332,7 +332,7 @@ function syncUI() {
   $("span#total-frames").textContent = project.duration + " fotogramas";
   (Object.keys(pose) as (keyof Pose)[]).forEach(k => {
     const input = $<HTMLInputElement>("#" + k); input.value = String(pose[k]);
-    $("#out-" + k).textContent = Math.round(pose[k]) + "°";
+    $("#out-" + k).textContent = formatPoseValue(k,pose[k]);
   });
   renderMotionLibrary();
   renderPersonalMotionLibrary();
@@ -341,6 +341,7 @@ function syncUI() {
   $<HTMLSelectElement>("select#key-easing").disabled = !selected;
   $("span#drag-status").textContent = drag ? "Moviendo articulación…" : "Listo para editar";
 }
+function formatPoseValue(prop:keyof Pose,value:number) { return Math.round(value)+(prop==="eyeOpen"||prop==="mouthOpen"?"%":"°"); }
 function timecode(f: number) { const total = Math.floor(f / 24); return "00:" + String(Math.floor(total/60)).padStart(2,"0") + ":" + String(total%60).padStart(2,"0") + ":" + String(f%24).padStart(2,"0"); }
 let keyDrag: { id: string; startX: number; startFrame: number; nextFrame: number; moved: boolean } | null = null;
 function renderTimeline() {
