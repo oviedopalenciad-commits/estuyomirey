@@ -521,7 +521,9 @@ function resizeCanvas() {
 }
 type Point = { x:number; y:number };
 const origin = { x: 450, y: 380 };
+function upperOrigin(): Point { return {x:origin.x+pose.weightShift,y:origin.y}; }
 function armPoints(side: -1|1, shoulder: number, elbow: number) {
+  const body=upperOrigin();
   const torso = pose.torso * Math.PI / 180, cos = Math.cos(torso), sin = Math.sin(torso);
   const localX = side * 48, localY = -110;
   const sx = body.x + localX*cos - localY*sin, sy = body.y + localX*sin + localY*cos;
@@ -600,7 +602,8 @@ function draw() {
     ctx.save();ctx.translate(leg.ankle.x,leg.ankle.y);ctx.rotate(leg.shinAngle+(leg===leftLeg?pose.leftFoot:pose.rightFoot)*Math.PI/180);ctx.beginPath();ctx.moveTo(-18,-3);ctx.quadraticCurveTo(-10,-8,8,-6);ctx.lineTo(20,-3);ctx.quadraticCurveTo(24,4,17,9);ctx.lineTo(-13,9);ctx.quadraticCurveTo(-21,6,-18,-3);ctx.closePath();ctx.fillStyle="#272522";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#171613";ctx.stroke();ctx.beginPath();ctx.moveTo(-13,1);ctx.quadraticCurveTo(0,-2,15,1);ctx.strokeStyle="#655447";ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
   }
   // Torso pivot, silhouette
-  const body=upperOrigin();\n   ctx.save();ctx.translate(body.x,body.y);ctx.rotate(pose.torso*Math.PI/180);
+  const body=upperOrigin();
+   ctx.save();ctx.translate(body.x,body.y);ctx.rotate(pose.torso*Math.PI/180);
   ctx.beginPath();ctx.moveTo(-48,-15);ctx.quadraticCurveTo(-63,-80,-45,-145);ctx.quadraticCurveTo(0,-163,45,-145);ctx.quadraticCurveTo(63,-80,48,-15);ctx.quadraticCurveTo(0,4,-48,-15);ctx.fillStyle="#35332e";ctx.fill();ctx.lineWidth=4;ctx.strokeStyle="#28251f";ctx.stroke();
   ctx.beginPath();ctx.moveTo(-20,-147);ctx.lineTo(0,-120);ctx.lineTo(20,-147);ctx.strokeStyle="#5b554a";ctx.lineWidth=2;ctx.stroke();ctx.restore();
   // Arms
