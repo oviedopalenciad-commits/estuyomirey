@@ -33,3 +33,23 @@ test("project export creates a portable JSON file", async ({ page }) => {
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.mirey\.json$/);
 });
+
+test("the character's wrist handle can be dragged in the viewport", async ({ page }) => {
+  await page.goto("/");
+  const canvas = page.locator("#stage");
+  const box = await canvas.boundingBox();
+  expect(box).not.toBeNull();
+  const width = box!.width, height = box!.height;
+  const scale = Math.min(width / 900, height / 640);
+  const offsetX = (width - 900 * scale) / 2;
+  const offsetY = (height - 640 * scale) / 2;
+  const startX = box!.x + offsetX + 498 * scale;
+  const startY = box!.y + offsetY + 416 * scale;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 30, startY - 18, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#out-rightShoulder")).not.toHaveText("0°");
+  await page.locator("#add-key").click();
+  await expect(page.locator(".key-dot")).toHaveCount(2);
+});
