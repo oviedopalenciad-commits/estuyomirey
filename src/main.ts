@@ -145,14 +145,16 @@ function removeKey() {
 
 function applyLayers() {
   const layers = project.layers ?? (project.layers = { character: true, background: true });
-  canvas.style.opacity = layers.character ? "1" : "0";
+  canvas.style.opacity = "1";
   canvas.style.pointerEvents = layers.character ? "auto" : "none";
+  canvas.dataset.characterVisible = String(layers.character);
   $("div.stage-wrap").classList.toggle("background-hidden", !layers.background);
   document.querySelectorAll<HTMLButtonElement>("[data-layer]").forEach(button => {
     const visible = layers[button.dataset.layer as keyof typeof layers];
     button.classList.toggle("hidden", !visible);
     button.setAttribute("aria-pressed", String(visible));
   });
+  draw();
 }
 
 function syncUI() {
@@ -250,6 +252,16 @@ function circle(p:Point,r:number,color:string) {ctx.beginPath();ctx.arc(p.x,p.y,
 function draw() {
   const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),scale=Math.min(rect.width/900,rect.height/640);
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+  if (project.layers?.background !== false) {
+    ctx.fillStyle = "#262721"; ctx.fillRect(0,0,rect.width,rect.height);
+    const glow = ctx.createRadialGradient(rect.width/2,rect.height*.48,0,rect.width/2,rect.height*.48,Math.max(rect.width,rect.height)*.7);
+    glow.addColorStop(0,"rgba(69,68,59,.34)"); glow.addColorStop(1,"rgba(38,39,33,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0,0,rect.width,rect.height);
+    ctx.strokeStyle = "rgba(255,255,255,.035)"; ctx.lineWidth = 1;
+    for(let x=0;x<rect.width;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,rect.height);ctx.stroke();}
+    for(let y=0;y<rect.height;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(rect.width,y);ctx.stroke();}
+  }
+  if (project.layers?.character === false) return;
   const ox=(rect.width-900*scale)/2,oy=(rect.height-640*scale)/2;ctx.translate(ox,oy);ctx.scale(scale,scale);
   // Ground and shadow
   ctx.fillStyle="#aaa18c";ctx.beginPath();ctx.ellipse(450,590,94,12,0,0,Math.PI*2);ctx.fill();
