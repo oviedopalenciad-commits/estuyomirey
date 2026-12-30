@@ -246,7 +246,7 @@ function renderMotionLibrary() {
   const active=clips.find(clip=>clip.id===selectedMotionId),provenance=$<HTMLParagraphElement>("#motion-provenance");
   const channelNames:Record<MotionChannel,string>={all:"cuerpo completo",face:"rostro",upper:"cabeza y brazos",lower:"caderas y piernas"};
   provenance.textContent=active?.components?.length
-    ?"Componentes:\\n"+active.components.map(part=>part.name+" · "+channelNames[part.channels]+" · "+(part.offset>=0?"+":"")+part.offset+" f").join("\\n")
+    ?"Componentes:\n"+active.components.map(part=>part.name+" · "+channelNames[part.channels]+" · "+(part.offset>=0?"+":"")+part.offset+" f").join("\n")
     :active?"Movimiento independiente.":"Selecciona un movimiento para ver sus componentes.";
 }
 function renderPersonalMotionLibrary() {
