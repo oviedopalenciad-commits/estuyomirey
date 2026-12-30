@@ -66,8 +66,8 @@ root.innerHTML = `
         <div class="control-group"><div class="control-label"><label for="torso">Torso</label><output id="out-torso">0°</output></div><input id="torso" data-prop="torso" type="range" min="-25" max="25" value="0"></div>
       </div>
       <div class="inspector-section"><div class="section-title">EXPRESIÓN FACIAL</div>
-        <div class="control-group"><div class="control-label"><label for="eyeOpen">Apertura de ojos</label><output id="out-eyeOpen">100°</output></div><input id="eyeOpen" data-prop="eyeOpen" type="range" min="0" max="100" value="100"></div>
-        <div class="control-group"><div class="control-label"><label for="mouthOpen">Apertura de boca</label><output id="out-mouthOpen">0°</output></div><input id="mouthOpen" data-prop="mouthOpen" type="range" min="0" max="100" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="eyeOpen">Apertura de ojos</label><output id="out-eyeOpen">100%</output></div><input id="eyeOpen" data-prop="eyeOpen" type="range" min="0" max="100" value="100"></div>
+        <div class="control-group"><div class="control-label"><label for="mouthOpen">Apertura de boca</label><output id="out-mouthOpen">0%</output></div><input id="mouthOpen" data-prop="mouthOpen" type="range" min="0" max="100" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="mouthCurve">Curvatura de boca</label><output id="out-mouthCurve">0°</output></div><input id="mouthCurve" data-prop="mouthCurve" type="range" min="-30" max="30" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="brow">Cejas</label><output id="out-brow">0°</output></div><input id="brow" data-prop="brow" type="range" min="-30" max="30" value="0"></div>
         <div class="expression-presets"><button type="button" data-expression="neutral">Neutra</button><button type="button" data-expression="happy">Alegre</button><button type="button" data-expression="surprised">Sorpresa</button><button type="button" data-expression="concerned">Preocupación</button></div>
