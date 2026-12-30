@@ -338,7 +338,7 @@ function draw() {
     ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(ankle.x-17,ankle.y-2,39,13,6);ctx.fill();
   }
   // Torso pivot, silhouette
-  ctx.save();ctx.translate(origin.x,origin.y-110);ctx.rotate(pose.torso*Math.PI/180);
+  ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
   ctx.beginPath();ctx.moveTo(-48,-15);ctx.quadraticCurveTo(-63,-80,-45,-145);ctx.quadraticCurveTo(0,-163,45,-145);ctx.quadraticCurveTo(63,-80,48,-15);ctx.quadraticCurveTo(0,4,-48,-15);ctx.fillStyle="#35332e";ctx.fill();ctx.lineWidth=4;ctx.strokeStyle="#28251f";ctx.stroke();
   ctx.beginPath();ctx.moveTo(-20,-147);ctx.lineTo(0,-120);ctx.lineTo(20,-147);ctx.strokeStyle="#5b554a";ctx.lineWidth=2;ctx.stroke();ctx.restore();
   // Arms
