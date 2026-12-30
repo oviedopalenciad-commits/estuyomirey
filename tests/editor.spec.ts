@@ -314,3 +314,20 @@ test("legacy projects without knee fields open with neutral knees", async ({ pag
   await expect(page.locator("#out-leftKnee")).toHaveText("0°");
   await expect(page.locator("#out-rightKnee")).toHaveText("0°");
 });
+
+
+test("ankle handles drag the leg through hip and knee inverse kinematics", async ({ page }) => {
+  await page.goto("/");
+  const box = await page.locator("#stage").boundingBox();
+  expect(box).not.toBeNull();
+  const scale = Math.min(box!.width / 900, box!.height / 640);
+  const offsetX = (box!.width - 900 * scale) / 2, offsetY = (box!.height - 640 * scale) / 2;
+  const startX = box!.x + offsetX + 472 * scale, startY = box!.y + offsetY + 516 * scale;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 22 * scale, startY - 14 * scale, { steps: 8 });
+  await page.mouse.up();
+  const knee = Number((await page.locator("#out-rightKnee").textContent())?.replace("°", ""));
+  const hip = Number((await page.locator("#out-rightHip").textContent())?.replace("°", ""));
+  expect(knee + Math.abs(hip)).toBeGreaterThan(1);
+});
