@@ -368,7 +368,7 @@ function pointerPoint(e:PointerEvent):Point {
 }
 function solveDraggedArm(side:"left"|"right",target:Point) {
   const sign=side==="right"?1:-1,shoulder=side==="right"?pose.rightShoulder:pose.leftShoulder,elbow=side==="right"?pose.rightElbow:pose.leftElbow;
-  const rootPoint=armPoints(side,shoulder*Math.PI/180,elbow*Math.PI/180).shoulder;
+  const rootPoint=armPoints(sign as -1|1,shoulder*Math.PI/180,elbow*Math.PI/180).shoulder;
   const torso=pose.torso*Math.PI/180,cosT=Math.cos(torso),sinT=Math.sin(torso);
   const worldX=sign*(target.x-rootPoint.x),worldY=target.y-rootPoint.y;
   const dx=worldX*cosT+sign*worldY*sinT,dy=-sign*worldX*sinT+worldY*cosT;
