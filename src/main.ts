@@ -144,7 +144,7 @@ function validProject(p: Project): boolean {
     && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13)))))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
-      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10)
+      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13)
       && Object.values(k.pose).every(v => Number.isFinite(v))
       && (k.easing === undefined || ["linear","easeIn","easeOut","easeInOut"].includes(k.easing)));
 }
