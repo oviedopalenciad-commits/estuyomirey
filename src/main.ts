@@ -3,13 +3,15 @@ type Pose = {
   leftShoulder: number; leftElbow: number;
   rightShoulder: number; rightElbow: number;
   leftHip: number; rightHip: number;
+  leftKnee: number; rightKnee: number;
 };
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
 type BackgroundAsset = { name: string; dataUrl: string };
 type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset };
 type Scene = { id: string; project: Project };
 type Workspace = { schema: 1; activeSceneId: string; scenes: Scene[] };
-const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0 });
+const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0 });
+const completePose = (value: Partial<Pose>): Pose => ({ ...neutral(), ...value });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -58,6 +60,8 @@ root.innerHTML = `
       <div class="inspector-section"><div class="section-title">PIERNAS</div>
         <div class="control-group"><div class="control-label"><label for="leftHip">Cadera izquierda</label><output id="out-leftHip">0°</output></div><input id="leftHip" data-prop="leftHip" type="range" min="-65" max="65" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="rightHip">Cadera derecha</label><output id="out-rightHip">0°</output></div><input id="rightHip" data-prop="rightHip" type="range" min="-65" max="65" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="leftKnee">Rodilla izquierda</label><output id="out-leftKnee">0°</output></div><input id="leftKnee" data-prop="leftKnee" type="range" min="0" max="130" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="rightKnee">Rodilla derecha</label><output id="out-rightKnee">0°</output></div><input id="rightKnee" data-prop="rightKnee" type="range" min="0" max="130" value="0"></div>
       </div>
       <div class="inspector-footer"><button id="neutral-pose">Restablecer pose</button><p>Los cambios se guardan al crear una clave.</p></div>
     </aside>
@@ -114,7 +118,7 @@ function validProject(p: Project): boolean {
     && (p.backgroundAsset === undefined || (typeof p.backgroundAsset.name === "string" && typeof p.backgroundAsset.dataUrl === "string" && p.backgroundAsset.dataUrl.length <= 3000000 && /^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundAsset.dataUrl)))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
-      && Object.values(k.pose).length === 8
+      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10)
       && Object.values(k.pose).every(v => Number.isFinite(v))
       && (k.easing === undefined || ["linear","easeIn","easeOut","easeInOut"].includes(k.easing)));
 }
@@ -130,15 +134,15 @@ function notify(message: string) { const el = $("div#toast"); el.textContent = m
 function sortedKeys() { return [...project.keyframes].sort((a,b) => a.frame - b.frame); }
 function evaluate(at: number): Pose {
   const keys = sortedKeys();
-  if (at <= keys[0].frame) return clone(keys[0].pose);
+  if (at <= keys[0].frame) return completePose(keys[0].pose);
   const last = keys[keys.length - 1];
-  if (at >= last.frame) return clone(last.pose);
+  if (at >= last.frame) return completePose(last.pose);
   const rightIndex = keys.findIndex(k => k.frame >= at);
   const a = keys[rightIndex - 1], b = keys[rightIndex];
   const t = (at - a.frame) / (b.frame - a.frame);
   const eased = b.easing === "easeIn" ? t*t : b.easing === "easeOut" ? 1-(1-t)*(1-t) : b.easing === "easeInOut" ? t*t*(3-2*t) : t;
-  const result = neutral();
-  (Object.keys(result) as (keyof Pose)[]).forEach(k => { result[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * eased; });
+  const start = completePose(a.pose), end = completePose(b.pose), result = neutral();
+  (Object.keys(result) as (keyof Pose)[]).forEach(k => { result[k] = start[k] + (end[k] - start[k]) * eased; });
   return result;
 }
 function keyAt(at: number) { return project.keyframes.find(k => k.frame === at); }
@@ -333,11 +337,12 @@ function draw() {
   ctx.fillStyle="#aaa18c";ctx.beginPath();ctx.ellipse(450,590,94,12,0,0,Math.PI*2);ctx.fill();
   // Legs with independent hip pivots
   for (const side of [-1,1] as const) {
-    const hip={x:origin.x+side*22,y:origin.y+10},angle=side===-1?pose.leftHip:pose.rightHip;
-    const knee={x:hip.x+side*Math.sin(angle*Math.PI/180)*64,y:hip.y+Math.cos(angle*Math.PI/180)*64};
-    const ankle={x:knee.x+side*Math.sin(angle*Math.PI/180)*62,y:knee.y+Math.cos(angle*Math.PI/180)*62};
+    const hip={x:origin.x+side*22,y:origin.y+10},hipAngle=side===-1?pose.leftHip:pose.rightHip,kneeAngle=side===-1?pose.leftKnee:pose.rightKnee;
+    const thighAngle=side*hipAngle*Math.PI/180,shinAngle=thighAngle+side*kneeAngle*Math.PI/180;
+    const knee={x:hip.x+Math.sin(thighAngle)*64,y:hip.y+Math.cos(thighAngle)*64};
+    const ankle={x:knee.x+Math.sin(shinAngle)*62,y:knee.y+Math.cos(shinAngle)*62};
     drawLimb(hip,knee,29,"#3b3935");circle(knee,12,"#b17d5c");drawLimb(knee,ankle,23,"#383632");
-    ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(ankle.x-17,ankle.y-2,39,13,6);ctx.fill();
+    ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(shinAngle);ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(-17,-2,39,13,6);ctx.fill();ctx.restore();
   }
   // Torso pivot, silhouette
   ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
