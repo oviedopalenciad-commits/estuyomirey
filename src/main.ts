@@ -537,8 +537,25 @@ function legPoints(side:-1|1) {
   return {hip,knee,ankle,thighAngle,shinAngle};
 }
 function drawLimb(a: Point,b: Point,width:number,color:string) {
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width;ctx.lineCap="round";ctx.strokeStyle="#28251f";ctx.stroke();
-  ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width-4;ctx.lineCap="round";ctx.strokeStyle=color;ctx.stroke();
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,nx=-dy/length,ny=dx/length;
+  const startRadius=width*.43,endRadius=width*.34,cap=Math.min(width*.5,length*.22);
+  ctx.beginPath();
+  ctx.moveTo(a.x+nx*startRadius,a.y+ny*startRadius);
+  ctx.quadraticCurveTo(a.x+nx*startRadius+dx*.18,a.y+ny*startRadius+dy*.18,b.x+nx*endRadius,b.y+ny*endRadius);
+  ctx.quadraticCurveTo(b.x+dx/length*cap,b.y+dy/length*cap,b.x-nx*endRadius,b.y-ny*endRadius);
+  ctx.quadraticCurveTo(a.x+dx*.82-nx*startRadius,a.y+dy*.82-ny*startRadius,a.x-nx*startRadius,a.y-ny*startRadius);
+  ctx.quadraticCurveTo(a.x-dx/length*cap,a.y-dy/length*cap,a.x+nx*startRadius,a.y+ny*startRadius);
+  ctx.closePath();ctx.fillStyle="#28251f";ctx.fill();
+  ctx.beginPath();
+  const innerStart=startRadius-2.2,innerEnd=endRadius-2.2;
+  ctx.moveTo(a.x+nx*innerStart,a.y+ny*innerStart);
+  ctx.quadraticCurveTo(a.x+dx*.18+nx*innerStart,a.y+dy*.18+ny*innerStart,b.x+nx*innerEnd,b.y+ny*innerEnd);
+  ctx.quadraticCurveTo(b.x+dx/length*cap*.72,b.y+dy/length*cap*.72,b.x-nx*innerEnd,b.y-ny*innerEnd);
+  ctx.quadraticCurveTo(a.x+dx*.82-nx*innerStart,a.y+dy*.82-ny*innerStart,a.x-nx*innerStart,a.y-ny*innerStart);
+  ctx.quadraticCurveTo(a.x-dx/length*cap*.72,a.y-dy/length*cap*.72,a.x+nx*innerStart,a.y+ny*innerStart);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  ctx.save();ctx.globalAlpha=.13;ctx.strokeStyle="#f3d2ad";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(a.x+nx*(innerStart*.45),a.y+ny*(innerStart*.45));ctx.lineTo(b.x+nx*(innerEnd*.45),b.y+ny*(innerEnd*.45));ctx.stroke();ctx.restore();
 }
 function circle(p:Point,r:number,color:string) {ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
 function draw() {
