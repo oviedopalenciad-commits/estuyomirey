@@ -16,7 +16,7 @@ root.innerHTML = `
   <header class="topbar">
     <div class="brand"><div class="brand-mark">M</div><div><strong>ESTUDIO MIREY</strong><small>ANIMATION WORKSPACE</small></div></div>
     <div class="project-name"><input id="project-name" aria-label="Nombre del proyecto" value="Mi primera escena"><span id="save-state">Guardado local</span></div>
-    <div class="top-actions"><button id="undo" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" title="Rehacer (Ctrl+Y)">↷</button><button id="import">Importar</button><button id="export" class="primary">Exportar proyecto</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+    <div class="top-actions"><button id="undo" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" title="Rehacer (Ctrl+Y)">↷</button><button id="import">Importar</button><button id="export">Proyecto JSON</button><button id="render-video" class="primary">Exportar vídeo</button><input id="file" type="file" accept=".json,application/json" hidden></div>
   </header>
   <main class="workspace">
     <aside class="left-panel">
@@ -262,6 +262,65 @@ function playTick(now:number) {
   pose=evaluate(frame);syncUI();renderTimeline();draw();raf=requestAnimationFrame(playTick);
 }
 function togglePlay(){playing=!playing;$("button#play").textContent=playing?"Ⅱ":"▶";if(playing){lastTime=0;accumulator=0;raf=requestAnimationFrame(playTick);}else cancelAnimationFrame(raf);}
+
+async function exportVideo() {
+  const button = $("button#render-video");
+  if (!("MediaRecorder" in window) || typeof canvas.captureStream !== "function") {
+    notify("Este navegador no permite exportar vídeo desde el visor.");
+    return;
+  }
+  toggleStop();
+  const originalFrame = frame, originalPose = clone(pose);
+  const stream = canvas.captureStream(0);
+  const track = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack;
+  const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+    ? "video/webm;codecs=vp9"
+    : MediaRecorder.isTypeSupported("video/webm;codecs=vp8")
+      ? "video/webm;codecs=vp8" : "video/webm";
+  const recorder = new MediaRecorder(stream, { mimeType });
+  const chunks: BlobPart[] = [];
+  const finished = new Promise<Blob>((resolve, reject) => {
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    recorder.onerror = () => reject(new Error("El navegador interrumpió la grabación."));
+    recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
+  });
+  button.disabled = true;
+  button.textContent = "Renderizando…";
+  try {
+    recorder.start();
+    track.requestFrame();
+    for (let f = 0; f < project.duration; f++) {
+      frame = f;
+      pose = evaluate(frame);
+      draw();
+      $("span#drag-status").textContent = "Exportando fotograma " + (f + 1) + " / " + project.duration;
+      await new Promise<void>(resolve => window.setTimeout(resolve, 1000 / project.fps));
+      track.requestFrame();
+    }
+    recorder.stop();
+    const blob = await finished;
+    if (!blob.size) throw new Error("El vídeo generado está vacío.");
+    const url = URL.createObjectURL(blob), anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (project.name.trim().replace(/[^a-z0-9-_]+/gi, "-") || "estudio-mirey") + ".webm";
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    notify("Vídeo WebM exportado. Puedes abrirlo o editarlo en tu editor de vídeo.");
+  } catch (error) {
+    if (recorder.state !== "inactive") recorder.stop();
+    notify(error instanceof Error ? error.message : "No se pudo exportar el vídeo.");
+  } finally {
+    stream.getTracks().forEach(videoTrack => videoTrack.stop());
+    frame = originalFrame;
+    pose = originalPose;
+    syncUI();
+    renderTimeline();
+    draw();
+    button.disabled = false;
+    button.textContent = "Exportar vídeo";
+  }
+}
+
 function exportProject() {
   const blob=new Blob([JSON.stringify(project,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;a.download=(project.name.trim().replace(/[^a-z0-9-_]+/gi,"-")||"proyecto")+".mirey.json";a.click();URL.revokeObjectURL(url);notify("Proyecto exportado.");
@@ -284,6 +343,7 @@ function toggleStop(){if(playing)togglePlay();}
 $("button#undo").addEventListener("click",undo);$("button#redo").addEventListener("click",redo);
 $("button#neutral-pose").addEventListener("click",()=>{pose=neutral();syncUI();draw();notify("Pose neutral preparada. Guarda una clave para conservarla.");});
 $("button#export").addEventListener("click",exportProject);
+$("button#render-video").addEventListener("click",()=>{void exportVideo();});
 $("button#import").addEventListener("click",()=>$<HTMLInputElement>("#file").click());
 $("input#file").addEventListener("change",e=>{const input=e.currentTarget as HTMLInputElement;if(input.files?.[0])importProject(input.files[0]);input.value="";});
 $("input#project-name").addEventListener("change",e=>{snapshot();project.name=(e.currentTarget as HTMLInputElement).value.trim()||"Proyecto sin nombre";saveLocal();});
