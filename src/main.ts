@@ -84,7 +84,7 @@ let backgroundImage: HTMLImageElement | null = null;
 let frame = 0, playing = false, raf = 0, lastTime = 0, accumulator = 0;
 let pose: Pose = evaluate(frame);
 let selectedKey = "";
-let drag: "left" | "right" | null = null;
+let drag: "left" | "right" | "leftLeg" | "rightLeg" | null = null;
 let undoStack: string[] = [], redoStack: string[] = [];
 let toastTimer = 0;
 
@@ -308,6 +308,13 @@ function armPoints(side: -1|1, shoulder: number, elbow: number) {
   const wx = ex + side * Math.sin(b) * 68, wy = ey + Math.cos(b) * 68;
   return { shoulder:{x:sx,y:sy}, elbow:{x:ex,y:ey}, wrist:{x:wx,y:wy} };
 }
+function legPoints(side:-1|1) {
+  const hip={x:origin.x+side*22,y:origin.y+10},hipAngle=side===-1?pose.leftHip:pose.rightHip,kneeAngle=side===-1?pose.leftKnee:pose.rightKnee;
+  const thighAngle=side*hipAngle*Math.PI/180,shinAngle=thighAngle+side*kneeAngle*Math.PI/180;
+  const knee={x:hip.x+Math.sin(thighAngle)*64,y:hip.y+Math.cos(thighAngle)*64};
+  const ankle={x:knee.x+Math.sin(shinAngle)*62,y:knee.y+Math.cos(shinAngle)*62};
+  return {hip,knee,ankle,thighAngle,shinAngle};
+}
 function drawLimb(a: Point,b: Point,width:number,color:string) {
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width;ctx.lineCap="round";ctx.strokeStyle="#28251f";ctx.stroke();
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineWidth=width-4;ctx.lineCap="round";ctx.strokeStyle=color;ctx.stroke();
@@ -335,14 +342,11 @@ function draw() {
   const ox=(rect.width-900*scale)/2,oy=(rect.height-640*scale)/2;ctx.translate(ox,oy);ctx.scale(scale,scale);
   // Ground and shadow
   ctx.fillStyle="#aaa18c";ctx.beginPath();ctx.ellipse(450,590,94,12,0,0,Math.PI*2);ctx.fill();
-  // Legs with independent hip pivots
-  for (const side of [-1,1] as const) {
-    const hip={x:origin.x+side*22,y:origin.y+10},hipAngle=side===-1?pose.leftHip:pose.rightHip,kneeAngle=side===-1?pose.leftKnee:pose.rightKnee;
-    const thighAngle=side*hipAngle*Math.PI/180,shinAngle=thighAngle+side*kneeAngle*Math.PI/180;
-    const knee={x:hip.x+Math.sin(thighAngle)*64,y:hip.y+Math.cos(thighAngle)*64};
-    const ankle={x:knee.x+Math.sin(shinAngle)*62,y:knee.y+Math.cos(shinAngle)*62};
-    drawLimb(hip,knee,29,"#3b3935");circle(knee,12,"#b17d5c");drawLimb(knee,ankle,23,"#383632");
-    ctx.save();ctx.translate(ankle.x,ankle.y);ctx.rotate(shinAngle);ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(-17,-2,39,13,6);ctx.fill();ctx.restore();
+  // Legs use separate hip and knee pivots.
+  const leftLeg=legPoints(-1),rightLeg=legPoints(1);
+  for (const leg of [leftLeg,rightLeg]) {
+    drawLimb(leg.hip,leg.knee,29,"#3b3935");circle(leg.knee,12,"#b17d5c");drawLimb(leg.knee,leg.ankle,23,"#383632");
+    ctx.save();ctx.translate(leg.ankle.x,leg.ankle.y);ctx.rotate(leg.shinAngle);ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(-17,-2,39,13,6);ctx.fill();ctx.restore();
   }
   // Torso pivot, silhouette
   ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
@@ -362,8 +366,8 @@ function draw() {
   circle({x:-13,y:-2},2.8,"#27221e");circle({x:13,y:-2},2.8,"#27221e");
   ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.restore();
   // Interactive controls
-  const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist}];
-  handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
+  const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist},{id:"leftLeg",p:leftLeg.ankle},{id:"rightLeg",p:rightLeg.ankle}];
+  handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":h.id.includes("Leg")?"#d6b98c":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
   // Joint markers
   [left.shoulder,right.shoulder,left.elbow,right.elbow].forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle="#e8c7a7";ctx.fill();});
 }
@@ -391,13 +395,38 @@ function solveDraggedArm(side:"left"|"right",target:Point) {
   syncUI();draw();
 }
 canvas.addEventListener("pointerdown",e=>{
-  const p=pointerPoint(e),l=armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180).wrist,r=armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180).wrist;
-  const dl=Math.hypot(p.x-l.x,p.y-l.y),dr=Math.hypot(p.x-r.x,p.y-r.y);
-  if(Math.min(dl,dr)>28)return;drag=dl<dr?"left":"right";canvas.setPointerCapture(e.pointerId);$("span#drag-status").textContent="Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
+  const p=pointerPoint(e),candidates=[
+    {id:"left" as const,p:armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180).wrist},
+    {id:"right" as const,p:armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180).wrist},
+    {id:"leftLeg" as const,p:legPoints(-1).ankle},{id:"rightLeg" as const,p:legPoints(1).ankle}
+  ].map(item=>({...item,distance:Math.hypot(p.x-item.p.x,p.y-item.p.y)})).sort((a,b)=>a.distance-b.distance);
+  if(candidates[0].distance>28)return;
+  drag=candidates[0].id;canvas.setPointerCapture(e.pointerId);
+  $("span#drag-status").textContent=drag.includes("Leg")?"Moviendo pierna "+(drag==="leftLeg"?"izquierda":"derecha"):"Moviendo brazo "+(drag==="left"?"izquierdo":"derecho");
 });
-canvas.addEventListener("pointermove",e=>{if(drag)solveDraggedArm(drag,pointerPoint(e));});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;const target=pointerPoint(e);if(drag.includes("Leg"))solveDraggedLeg(drag,target);else solveDraggedArm(drag,target);});
 function endDrag(){if(drag){drag=null;$("span#drag-status").textContent="Pose modificada · crea una clave para guardarla";draw();}}
 canvas.addEventListener("pointerup",endDrag);canvas.addEventListener("pointercancel",endDrag);
+function solveDraggedLeg(side:"leftLeg"|"rightLeg",target:Point) {
+  const sign=side==="rightLeg"?1:-1,points=legPoints(sign as -1|1);
+  const currentHip=side==="rightLeg"?pose.rightHip:pose.leftHip,currentKnee=side==="rightLeg"?pose.rightKnee:pose.leftKnee;
+  const dx=target.x-points.hip.x,dy=target.y-points.hip.y,d=Math.max(1,Math.min(126,Math.hypot(dx,dy)));
+  const base=Math.atan2(dx,dy),cos=Math.max(-1,Math.min(1,(64*64+d*d-62*62)/(2*64*d))),alpha=Math.acos(cos);
+  const candidates=[base-alpha,base+alpha].map(thigh=>{
+    const kx=64*Math.sin(thigh),ky=64*Math.cos(thigh);
+    const shin=Math.atan2(dx-kx,dy-ky);
+    let bend=sign*(shin-thigh)*180/Math.PI;
+    while(bend>180)bend-=360;while(bend< -180)bend+=360;
+    const hip=Math.max(-65,Math.min(65,sign*thigh*180/Math.PI));
+    const knee=Math.max(0,Math.min(130,bend));
+    const valid=bend>=-0.5&&bend<=130.5;
+    return {hip,knee,valid,score:Math.abs(hip-currentHip)+Math.abs(knee-currentKnee)+(valid?0:1000)};
+  }).sort((a,b)=>a.score-b.score);
+  const best=candidates[0];
+  if(side==="rightLeg"){pose.rightHip=best.hip;pose.rightKnee=best.knee;}
+  else {pose.leftHip=best.hip;pose.leftKnee=best.knee;}
+  syncUI();draw();
+}
 function playTick(now:number) {
   if(!playing)return;if(!lastTime)lastTime=now;accumulator+=Math.min(100,now-lastTime);lastTime=now;
   while(accumulator>=1000/24){frame=(frame+1)%project.duration;accumulator-=1000/24;}
