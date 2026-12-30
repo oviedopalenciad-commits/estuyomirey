@@ -347,10 +347,17 @@ test("torso and head can be rotated directly with viewport handles", async ({ pa
   await page.mouse.up();
   await expect(page.locator("#out-torso")).not.toHaveText("0°");
 
-  const head = point(484, 170);
+  const head = await page.evaluate(() => {
+    const angle = Number((document.querySelector("#torso") as HTMLInputElement).value) * Math.PI / 180;
+    const cx = 450 + 210 * Math.sin(angle), cy = 380 - 210 * Math.cos(angle);
+    const x = cx + 34 * Math.cos(angle), y = cy + 34 * Math.sin(angle);
+    const rect = document.querySelector("#stage")!.getBoundingClientRect();
+    const scale = Math.min(rect.width / 900, rect.height / 640);
+    return { x: rect.left + (rect.width - 900 * scale) / 2 + x * scale, y: rect.top + (rect.height - 640 * scale) / 2 + y * scale, scale };
+  });
   await page.mouse.move(head.x, head.y);
   await page.mouse.down();
-  await page.mouse.move(head.x, head.y + 10 * scale, { steps: 5 });
+  await page.mouse.move(head.x + 5 * head.scale, head.y + 10 * head.scale, { steps: 5 });
   await page.mouse.up();
   await expect(page.locator("#out-head")).not.toHaveText("0°");
 });
