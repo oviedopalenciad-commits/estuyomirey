@@ -425,8 +425,8 @@ function solveDraggedBody(part:"head"|"torso",target:Point) {
     pose.torso=Math.max(-25,Math.min(25,angle- Math.atan2(45,80)*180/Math.PI));
   } else {
     const center={x:origin.x+210*Math.sin(torso),y:origin.y-210*Math.cos(torso)};
-    const angle=Math.atan2(target.x-center.x,center.y-target.y)*180/Math.PI;
-    pose.head=Math.max(-35,Math.min(35,angle-pose.torso-90));
+    const angle=Math.atan2(target.y-center.y,target.x-center.x)*180/Math.PI;
+    pose.head=Math.max(-35,Math.min(35,angle-pose.torso));
   }
   syncUI();draw();
 }
