@@ -179,8 +179,9 @@ function saveMotion() {
   const name=$<HTMLInputElement>("#motion-name").value.trim();
   if(!name){notify("Escribe un nombre para el movimiento.");return;}
   if((project.motionLibrary?.length??0)>=100){notify("La biblioteca de esta escena alcanzó el límite de 100 movimientos.");return;}
-  const keys=[...project.keyframes].sort((a,b)=>a.frame-b.frame),start=keys[0].frame,end=keys[keys.length-1].frame;
-  const duration=Math.max(24,end-start+1);
+  const keys=[...project.keyframes].sort((a,b)=>a.frame-b.frame);
+  if(keys.length>200){notify("Esta secuencia supera el límite de 200 claves por movimiento.");return;}
+  const start=keys[0].frame,end=keys[keys.length-1].frame,duration=Math.max(24,end-start+1);
   const clip:MotionClip={id:"motion-"+crypto.randomUUID(),name,duration,keyframes:keys.map(key=>({offset:key.frame-start,pose:completePose(key.pose),easing:key.easing??"easeInOut"}))};
   snapshot();project.motionLibrary??=[];project.motionLibrary.push(clip);selectedMotionId=clip.id;
   saveLocal();renderMotionLibrary();$<HTMLInputElement>("#motion-name").value="";
