@@ -198,7 +198,7 @@ function setPoseValue(prop: keyof Pose, value: number) {
 const MOTION_CHANNELS: Record<MotionChannel,(keyof Pose)[]> = {
   all:Object.keys(neutral()) as (keyof Pose)[],
   face:["eyeOpen","mouthOpen","mouthCurve","brow"],
-  upper:["head","torso","leftShoulder","leftElbow","rightShoulder","rightElbow"],
+  upper:["head","torso","leftShoulder","leftElbow","rightShoulder","rightElbow","weightShift"],
   lower:["leftHip","rightHip","leftKnee","rightKnee","leftFoot","rightFoot"]
 };
 function evaluateMotionClip(clip:MotionClip,at:number):Pose {
@@ -665,8 +665,8 @@ canvas.addEventListener("pointerdown",e=>{
     {id:"left" as const,p:armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180).wrist},
     {id:"right" as const,p:armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180).wrist},
     {id:"leftLeg" as const,p:legPoints(-1).ankle},{id:"rightLeg" as const,p:legPoints(1).ankle},
-    {id:"torso" as const,p:{x:origin.x+45*Math.cos(pose.torso*Math.PI/180)+80*Math.sin(pose.torso*Math.PI/180),y:origin.y+45*Math.sin(pose.torso*Math.PI/180)-80*Math.cos(pose.torso*Math.PI/180)}},
-    {id:"head" as const,p:{x:origin.x+210*Math.sin(pose.torso*Math.PI/180)+34*Math.cos((pose.torso+pose.head)*Math.PI/180),y:origin.y-210*Math.cos(pose.torso*Math.PI/180)+34*Math.sin((pose.torso+pose.head)*Math.PI/180)}}
+    {id:"torso" as const,p:{x:upperOrigin().x+45*Math.cos(pose.torso*Math.PI/180)+80*Math.sin(pose.torso*Math.PI/180),y:upperOrigin().y+45*Math.sin(pose.torso*Math.PI/180)-80*Math.cos(pose.torso*Math.PI/180)}},
+    {id:"head" as const,p:{x:upperOrigin().x+210*Math.sin(pose.torso*Math.PI/180)+34*Math.cos((pose.torso+pose.head)*Math.PI/180),y:upperOrigin().y-210*Math.cos(pose.torso*Math.PI/180)+34*Math.sin((pose.torso+pose.head)*Math.PI/180)}}
   ].map(item=>({...item,distance:Math.hypot(p.x-item.p.x,p.y-item.p.y)})).sort((a,b)=>a.distance-b.distance);
   if(candidates[0].distance>28)return;
   drag=candidates[0].id;canvas.setPointerCapture(e.pointerId);
