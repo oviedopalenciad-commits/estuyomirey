@@ -154,3 +154,20 @@ test("character and background layers toggle independently and persist", async (
   const opaquePixel = await page.locator("#stage").evaluate(el => (el as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 1, 1).data[3]);
   expect(opaquePixel).toBe(255);
 });
+
+
+test("background image assets load, save with the project and render into the canvas", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#background-file").setInputFiles({
+    name: "escenario.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4o2EDAAMkAUHIPXtlAAAAAElFTkSuQmCC", "base64")
+  });
+  await expect(page.locator("#background-name")).toHaveText("escenario.png");
+  const pixel = () => page.locator("#stage").evaluate(el => Array.from((el as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 1, 1).data));
+  await expect.poll(pixel).toEqual([220, 40, 60, 255]);
+
+  await page.reload();
+  await expect(page.locator("#background-name")).toHaveText("escenario.png");
+  await expect.poll(pixel).toEqual([220, 40, 60, 255]);
+});
