@@ -313,6 +313,9 @@ test("legacy projects without knee fields open with neutral knees", async ({ pag
   await expect(page.locator("#project-name")).toHaveValue("Proyecto anterior");
   await expect(page.locator("#out-leftKnee")).toHaveText("0°");
   await expect(page.locator("#out-rightKnee")).toHaveText("0°");
+  await expect(page.locator("#out-eyeOpen")).toHaveText("100%");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("0%");
+  await expect(page.locator("#out-brow")).toHaveText("0°");
 });
 
 
