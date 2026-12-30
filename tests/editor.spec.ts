@@ -372,6 +372,13 @@ test("saved motion clips persist and insert as editable timeline keyframes", asy
     const input=el as HTMLInputElement;input.value="42";input.dispatchEvent(new Event("input",{bubbles:true}));
   });
   await page.locator("#add-key").click();
+  await page.locator("#scrubber").evaluate(el => {
+    const input=el as HTMLInputElement;input.value="72";input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#rightShoulder").evaluate(el => {
+    const input=el as HTMLInputElement;input.value="78";input.dispatchEvent(new Event("input",{bubbles:true}));
+  });
+  await page.locator("#add-key").click();
   await page.locator("#motion-name").fill("Gesto de saludo");
   await page.locator("#save-motion").click();
   await expect(page.locator("#motion-select")).toContainText("Gesto de saludo");
@@ -382,11 +389,13 @@ test("saved motion clips persist and insert as editable timeline keyframes", asy
     const input=el as HTMLInputElement;input.value="48";input.dispatchEvent(new Event("input",{bubbles:true}));
   });
   await page.locator("#insert-motion").click();
-  await expect(page.locator("#total-frames")).toHaveText("265 fotogramas");
-  await expect(page.locator("#track .key-dot")).toHaveCount(4);
+  await expect(page.locator("#total-frames")).toHaveText("313 fotogramas");
+  await expect(page.locator("#track .key-dot")).toHaveCount(6);
+  await expect(page.getByRole("button",{name:"Ir al fotograma clave 145"})).toBeVisible();
   await page.reload();
-  await expect(page.locator("#total-frames")).toHaveText("265 fotogramas");
-  await expect(page.locator("#track .key-dot")).toHaveCount(4);
+  await expect(page.locator("#total-frames")).toHaveText("313 fotogramas");
+  await expect(page.locator("#track .key-dot")).toHaveCount(6);
+  await expect(page.getByRole("button",{name:"Ir al fotograma clave 145"})).toBeVisible();
 });
 
 
