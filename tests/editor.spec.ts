@@ -10,7 +10,7 @@ test("the animation workspace edits, keys, plays and persists a pose", async ({ 
 
   const keys = page.locator(".key-dot");
   await expect(keys).toHaveCount(1);
-  await page.locator("#scrubber").fill("18");
+  await page.locator("#scrubber").evaluate((el) => { const input = el as HTMLInputElement; input.value = "18"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#rightShoulder").evaluate((el) => { const input = el as HTMLInputElement; input.value = "42"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#add-key").click();
   await expect(keys).toHaveCount(2);
