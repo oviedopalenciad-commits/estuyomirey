@@ -274,3 +274,24 @@ test("dragging an arm still solves the joint from its rotated shoulder pivot", a
   await page.mouse.up();
   await expect(page.locator("#out-rightShoulder")).not.toHaveText("0°");
 });
+
+
+test("knees bend independently, animate, and persist after reload", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#leftKnee").evaluate(el => {
+    const input = el as HTMLInputElement;
+    input.value = "72";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#rightKnee").evaluate(el => {
+    const input = el as HTMLInputElement;
+    input.value = "28";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#out-leftKnee")).toHaveText("72°");
+  await expect(page.locator("#out-rightKnee")).toHaveText("28°");
+  await page.locator("#add-key").click();
+  await page.reload();
+  await expect(page.locator("#out-leftKnee")).toHaveText("72°");
+  await expect(page.locator("#out-rightKnee")).toHaveText("28°");
+});
