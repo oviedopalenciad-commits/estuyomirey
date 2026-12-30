@@ -331,3 +331,26 @@ test("ankle handles drag the leg through hip and knee inverse kinematics", async
   const hip = Number((await page.locator("#out-rightHip").textContent())?.replace("°", ""));
   expect(knee + Math.abs(hip)).toBeGreaterThan(1);
 });
+
+
+test("torso and head can be rotated directly with viewport handles", async ({ page }) => {
+  await page.goto("/");
+  const box = await page.locator("#stage").boundingBox();
+  expect(box).not.toBeNull();
+  const scale = Math.min(box!.width / 900, box!.height / 640);
+  const offsetX = (box!.width - 900 * scale) / 2, offsetY = (box!.height - 640 * scale) / 2;
+  const point = (x: number, y: number) => ({ x: box!.x + offsetX + x * scale, y: box!.y + offsetY + y * scale });
+  const torso = point(495, 300);
+  await page.mouse.move(torso.x, torso.y);
+  await page.mouse.down();
+  await page.mouse.move(torso.x + 10 * scale, torso.y + 15 * scale, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator("#out-torso")).not.toHaveText("0°");
+
+  const head = point(484, 170);
+  await page.mouse.move(head.x, head.y);
+  await page.mouse.down();
+  await page.mouse.move(head.x, head.y + 10 * scale, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.locator("#out-head")).not.toHaveText("0°");
+});
