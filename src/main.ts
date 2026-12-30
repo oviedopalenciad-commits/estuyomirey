@@ -132,7 +132,7 @@ function addKey() {
   snapshot();
   const existing = keyAt(frame);
   if (existing) { existing.pose = clone(pose); selectedKey = existing.id; }
-  else { const key = { id: "key-" + crypto.randomUUID(), frame, pose: clone(pose), easing: "easeInOut" }; project.keyframes.push(key); selectedKey = key.id; }
+  else { const key: Keyframe = { id: "key-" + crypto.randomUUID(), frame, pose: clone(pose), easing: "easeInOut" }; project.keyframes.push(key); selectedKey = key.id; }
   saveLocal(); syncUI(); renderTimeline(); notify("Fotograma clave guardado en " + frame + ".");
 }
 function removeKey() {
@@ -168,8 +168,8 @@ function syncUI() {
     $("#out-" + k).textContent = Math.round(pose[k]) + "°";
   });
   const selected = project.keyframes.find(k => k.id === selectedKey);
-  $("select#key-easing").value = selected?.easing ?? "linear";
-  $("select#key-easing").disabled = !selected;
+  $<HTMLSelectElement>("select#key-easing").value = selected?.easing ?? "linear";
+  $<HTMLSelectElement>("select#key-easing").disabled = !selected;
   $("span#drag-status").textContent = drag ? "Moviendo articulación…" : "Listo para editar";
 }
 function timecode(f: number) { const total = Math.floor(f / 24); return "00:" + String(Math.floor(total/60)).padStart(2,"0") + ":" + String(total%60).padStart(2,"0") + ":" + String(f%24).padStart(2,"0"); }
@@ -319,7 +319,7 @@ function playTick(now:number) {
 function togglePlay(){playing=!playing;$("button#play").textContent=playing?"Ⅱ":"▶";if(playing){lastTime=0;accumulator=0;raf=requestAnimationFrame(playTick);}else cancelAnimationFrame(raf);}
 
 async function exportVideo() {
-  const button = $("button#render-video");
+  const button = $<HTMLButtonElement>("button#render-video");
   if (!("MediaRecorder" in window) || typeof canvas.captureStream !== "function") {
     notify("Este navegador no permite exportar vídeo desde el visor.");
     return;
