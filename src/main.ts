@@ -82,7 +82,7 @@ root.innerHTML = `
         <div class="control-group"><div class="control-label"><label for="mouthOpen">Apertura de boca</label><output id="out-mouthOpen">0%</output></div><input id="mouthOpen" data-prop="mouthOpen" type="range" min="0" max="100" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="mouthCurve">Curvatura de boca</label><output id="out-mouthCurve">0°</output></div><input id="mouthCurve" data-prop="mouthCurve" type="range" min="-30" max="30" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="brow">Cejas</label><output id="out-brow">0°</output></div><input id="brow" data-prop="brow" type="range" min="-30" max="30" value="0"></div>
-        <div class="expression-presets"><button type="button" data-expression="neutral">Neutra</button><button type="button" data-expression="happy">Alegre</button><button type="button" data-expression="surprised">Sorpresa</button><button type="button" data-expression="concerned">Preocupación</button></div><button id="add-blink" class="secondary-action" type="button">＋ Crear parpadeo</button><p class="muted">Genera tres poses editables: apertura, cierre y reapertura. Cada fotograma puede ajustarse por separado.</p>
+        <div class="expression-presets"><button type="button" data-expression="neutral">Neutra</button><button type="button" data-expression="happy">Alegre</button><button type="button" data-expression="surprised">Sorpresa</button><button type="button" data-expression="concerned">Preocupación</button></div><button id="add-blink" class="secondary-action" type="button">＋ Crear parpadeo</button><p class="muted">Genera tres poses editables: apertura, cierre y reapertura. Cada fotograma puede ajustarse por separado.</p><button id="add-follow-through" class="secondary-action" type="button">＋ Añadir seguimiento corporal</button><p class="muted">Crea un pequeño sobrepaso y asentamiento en cabeza, torso y brazos a partir del movimiento anterior.</p>
       </div>
       <div class="inspector-section"><div class="section-title">BRAZO IZQUIERDO</div>
         <div class="control-group"><div class="control-label"><label for="leftShoulder">Hombro</label><output id="out-leftShoulder">0°</output></div><input id="leftShoulder" data-prop="leftShoulder" type="range" min="-110" max="150" value="0"></div>
@@ -345,6 +345,31 @@ function addBlink() {
   project.keyframes.sort((a,b)=>a.frame-b.frame);frame=start;pose=evaluate(frame);
   selectedKey=keyAt(start)?.id??"";saveLocal();syncUI();renderTimeline();draw();
   notify("Parpadeo creado: apertura, cierre y reapertura en 5 fotogramas.");
+}
+function addFollowThrough() {
+  const previous=[...project.keyframes].filter(key=>key.frame<frame).sort((a,b)=>b.frame-a.frame)[0];
+  if(!previous){notify("Necesitas una pose anterior para calcular el seguimiento.");return;}
+  const start=frame,beats=[3,7,12];
+  if(start+beats[2]>=project.duration){notify("Amplía la duración de la escena para añadir el seguimiento completo.");return;}
+  const current=completePose(evaluate(start)),before=completePose(previous.pose);
+  const channels:(keyof Pose)[]=["head","torso","leftShoulder","rightShoulder","leftElbow","rightElbow"];
+  const deltas=Object.fromEntries(channels.map(channel=>[channel,current[channel]-before[channel]])) as Partial<Record<keyof Pose,number>>;
+  if(channels.every(channel=>Math.abs(deltas[channel]??0)<0.5)){notify("No hay suficiente desplazamiento corporal para generar seguimiento.");return;}
+  snapshot();
+  const factors=[1.18,-0.12,0];
+  beats.forEach((offset,index)=>{
+    const next=completePose(current);
+    channels.forEach(channel=>{
+      const delta=deltas[channel]??0;
+      next[channel]=Math.max(-150,Math.min(150,current[channel]+delta*factors[index]));
+    });
+    const at=start+offset,existing=keyAt(at);
+    if(existing){existing.pose=next;existing.easing="easeOut";}
+    else project.keyframes.push({id:"follow-"+crypto.randomUUID(),frame:at,pose:next,easing:index===0?"easeOut":"easeInOut"});
+  });
+  project.keyframes.sort((a,b)=>a.frame-b.frame);selectedKey=keyAt(start+3)?.id??"";frame=start+3;pose=evaluate(frame);
+  saveLocal();syncUI();renderTimeline();draw();
+  notify("Seguimiento creado: sobrepaso, retorno y asentamiento en 12 fotogramas.");
 }
 function addKey() {
   snapshot();
@@ -824,7 +849,7 @@ $("input#scrubber").addEventListener("input",e=>{toggleStop();setFrame(Number((e
 function toggleStop(){if(playing)togglePlay();}
 $("button#undo").addEventListener("click",undo);$("button#redo").addEventListener("click",redo);
 $("button#neutral-pose").addEventListener("click",()=>{pose=neutral();syncUI();draw();notify("Pose neutral preparada. Guarda una clave para conservarla.");});
-$("button#save-motion").addEventListener("click",saveMotion);$("button#add-blink").addEventListener("click",addBlink);
+$("button#save-motion").addEventListener("click",saveMotion);$("button#add-blink").addEventListener("click",addBlink);$("button#add-follow-through").addEventListener("click",addFollowThrough);
 $("button#insert-motion").addEventListener("click",insertMotion);
 $("button#compose-motion").addEventListener("click",composeMotions);
 $("button#delete-motion").addEventListener("click",deleteMotion);
