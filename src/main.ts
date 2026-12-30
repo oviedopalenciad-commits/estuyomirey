@@ -631,9 +631,9 @@ function draw() {
   }
   ctx.restore();ctx.restore();
   // Contextual handles for arms, legs, torso and head.
-  const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180;
-  const torsoHandle={x:origin.x+45*Math.cos(torsoRad)+80*Math.sin(torsoRad),y:origin.y+45*Math.sin(torsoRad)-80*Math.cos(torsoRad)};
-  const headCenter={x:origin.x+210*Math.sin(torsoRad),y:origin.y-210*Math.cos(torsoRad)};
+  const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180,body=upperOrigin();
+  const torsoHandle={x:body.x+45*Math.cos(torsoRad)+80*Math.sin(torsoRad),y:body.y+45*Math.sin(torsoRad)-80*Math.cos(torsoRad)};
+  const headCenter={x:body.x+210*Math.sin(torsoRad),y:body.y-210*Math.cos(torsoRad)};
   const headHandle={x:headCenter.x+34*Math.cos(headRad),y:headCenter.y+34*Math.sin(headRad)};
   const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist},{id:"leftLeg",p:leftLeg.ankle},{id:"rightLeg",p:rightLeg.ankle},{id:"torso",p:torsoHandle},{id:"head",p:headHandle}];
   handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":h.id.includes("Leg")?"#d6b98c":h.id==="head"?"#d6a7a0":h.id==="torso"?"#c6b48d":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
