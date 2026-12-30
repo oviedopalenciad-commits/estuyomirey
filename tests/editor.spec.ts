@@ -413,3 +413,21 @@ test("motion libraries remain isolated by scene and saved clips can be deleted",
   await page.reload();
   await expect(page.locator("#motion-select")).toContainText("Sin movimientos guardados");
 });
+
+
+test("personal motion library is shared across scenes and survives reloads", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#personal-motion-name").fill("Mirar a un lado");
+  await page.locator("#save-personal-motion").click();
+  await expect(page.locator("#personal-motion-select")).toContainText("Mirar a un lado");
+  await page.locator("#new-scene").click();
+  await expect(page.locator("#personal-motion-select")).toContainText("Mirar a un lado");
+  await page.locator("#insert-personal-motion").click();
+  await expect(page.locator("#total-frames")).toHaveText("264 fotogramas");
+  await page.reload();
+  await expect(page.locator("#personal-motion-select")).toContainText("Mirar a un lado");
+  await expect(page.locator("#total-frames")).toHaveText("264 fotogramas");
+  await page.locator("#delete-personal-motion").click();
+  await page.reload();
+  await expect(page.locator("#personal-motion-select")).toContainText("Biblioteca vacía");
+});
