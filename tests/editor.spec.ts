@@ -452,3 +452,16 @@ test("facial expression controls animate and persist with keyframes", async ({ p
   await expect(page.locator("#out-mouthOpen")).toHaveText("64%");
   await expect(page.locator("#out-brow")).toHaveText("18°");
 });
+
+
+test("facial expression presets update controls and can be saved as keyframes", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-expression="surprised"]').click();
+  await expect(page.locator("#out-eyeOpen")).toHaveText("100%");
+  await expect(page.locator("#out-mouthOpen")).toHaveText("72%");
+  await expect(page.locator("#out-brow")).toHaveText("-22°");
+  await page.locator("#add-key").click();
+  await page.reload();
+  await expect(page.locator("#out-mouthOpen")).toHaveText("72%");
+  await expect(page.locator("#out-brow")).toHaveText("-22°");
+});
