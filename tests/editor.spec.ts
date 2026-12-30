@@ -241,3 +241,20 @@ test("the torso is positioned below the head and above the pelvis", async ({ pag
   });
   expect(torsoPixel).toEqual([53, 51, 46]);
 });
+
+
+test("head and shoulder pivots follow torso rotation instead of separating", async ({ page }) => {
+  await page.goto("/");
+  const sample = (x: number, y: number) => page.locator("#stage").evaluate((el, point) => {
+    const canvas = el as HTMLCanvasElement, rect = canvas.getBoundingClientRect();
+    const scale = Math.min(rect.width / 900, rect.height / 640), dpr = canvas.width / rect.width;
+    const px = Math.round(((rect.width - 900 * scale) / 2 + point.x * scale) * dpr);
+    const py = Math.round(((rect.height - 640 * scale) / 2 + point.y * scale) * dpr);
+    return Array.from(canvas.getContext("2d")!.getImageData(px, py, 1, 1).data).slice(0, 3);
+  }, { x, y });
+  const before = await sample(539, 170);
+  await page.locator("#torso").fill("25");
+  const after = await sample(539, 170);
+  expect(after).not.toEqual(before);
+  expect(after).toEqual([189, 137, 104]);
+});
