@@ -530,3 +530,29 @@ test("motion composition overlays selected body channels with a time offset and 
   await setFrame(18);
   await expect(page.locator("#out-mouthCurve")).toHaveText("-11°");
 });
+
+
+test("generated blink creates editable open-close-reopen poses and preserves other facial and body channels", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#rightShoulder").fill("38");
+  await page.locator("#mouthCurve").fill("12");
+  await page.locator("#add-key").click();
+  await page.locator("#add-blink").click();
+  await expect(page.locator("#track .key-dot")).toHaveCount(3);
+  await expect(page.locator("#out-eyeOpen")).toHaveText("100%");
+  await expect(page.locator("#out-rightShoulder")).toHaveText("38°");
+  await expect(page.locator("#out-mouthCurve")).toHaveText("12°");
+
+  const setFrame = async (value:number) => page.locator("#scrubber").evaluate((el,value) => {
+    const input=el as HTMLInputElement;input.value=String(value);input.dispatchEvent(new Event("input",{bubbles:true}));
+  },value);
+  await setFrame(2);
+  await expect(page.locator("#out-eyeOpen")).toHaveText("4%");
+  await expect(page.locator("#out-rightShoulder")).toHaveText("38°");
+  await setFrame(5);
+  await expect(page.locator("#out-eyeOpen")).toHaveText("100%");
+  await page.reload();
+  await setFrame(2);
+  await expect(page.locator("#out-eyeOpen")).toHaveText("4%");
+  await expect(page.locator("#out-mouthCurve")).toHaveText("12°");
+});
