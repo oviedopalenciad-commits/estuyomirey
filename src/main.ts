@@ -3,7 +3,7 @@ type Pose = {
   leftShoulder: number; leftElbow: number;
   rightShoulder: number; rightElbow: number;
   leftHip: number; rightHip: number;
-  leftKnee: number; rightKnee: number;
+  leftKnee: number; rightKnee: number; leftFoot: number; rightFoot: number;
   eyeOpen: number; mouthOpen: number; mouthCurve: number; brow: number;
 };
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
@@ -14,7 +14,7 @@ type MotionClip = { id: string; name: string; duration: number; keyframes: Array
 type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset; motionLibrary?: MotionClip[] };
 type Scene = { id: string; project: Project };
 type Workspace = { schema: 1; activeSceneId: string; scenes: Scene[] };
-const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0, eyeOpen: 100, mouthOpen: 0, mouthCurve: 0, brow: 0 });
+const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0, leftFoot: 0, rightFoot: 0, eyeOpen: 100, mouthOpen: 0, mouthCurve: 0, brow: 0 });
 const completePose = (value: Partial<Pose>): Pose => ({ ...neutral(), ...value });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
@@ -97,6 +97,8 @@ root.innerHTML = `
         <div class="control-group"><div class="control-label"><label for="rightHip">Cadera derecha</label><output id="out-rightHip">0°</output></div><input id="rightHip" data-prop="rightHip" type="range" min="-65" max="65" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="leftKnee">Rodilla izquierda</label><output id="out-leftKnee">0°</output></div><input id="leftKnee" data-prop="leftKnee" type="range" min="0" max="130" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="rightKnee">Rodilla derecha</label><output id="out-rightKnee">0°</output></div><input id="rightKnee" data-prop="rightKnee" type="range" min="0" max="130" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="leftFoot">Pie izquierdo</label><output id="out-leftFoot">0°</output></div><input id="leftFoot" data-prop="leftFoot" type="range" min="-45" max="45" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="rightFoot">Pie derecho</label><output id="out-rightFoot">0°</output></div><input id="rightFoot" data-prop="rightFoot" type="range" min="-45" max="45" value="0"></div>
       </div>
       <div class="inspector-footer"><button id="neutral-pose">Restablecer pose</button><p>Los cambios se guardan al crear una clave.</p></div>
     </aside>
@@ -155,10 +157,10 @@ function validProject(p: Project): boolean {
     && Array.isArray(p.keyframes) && p.keyframes.length > 0
     && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))
     && (p.backgroundAsset === undefined || (typeof p.backgroundAsset.name === "string" && typeof p.backgroundAsset.dataUrl === "string" && p.backgroundAsset.dataUrl.length <= 3000000 && /^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundAsset.dataUrl)))
-    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14)) && (m.components === undefined || (Array.isArray(m.components) && m.components.length <= 400 && m.components.every(part => typeof part.clipId === "string" && typeof part.name === "string" && Number.isInteger(part.offset) && ["all","face","upper","lower"].includes(part.channels)))))))
+    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14 || Object.keys(k.pose).length === 16)) && (m.components === undefined || (Array.isArray(m.components) && m.components.length <= 400 && m.components.every(part => typeof part.clipId === "string" && typeof part.name === "string" && Number.isInteger(part.offset) && ["all","face","upper","lower"].includes(part.channels)))))))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
-      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14)
+      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14 || Object.keys(k.pose).length === 16)
       && Object.values(k.pose).every(v => Number.isFinite(v))
       && (k.easing === undefined || ["linear","easeIn","easeOut","easeInOut"].includes(k.easing)));
 }
@@ -197,7 +199,7 @@ const MOTION_CHANNELS: Record<MotionChannel,(keyof Pose)[]> = {
   all:Object.keys(neutral()) as (keyof Pose)[],
   face:["eyeOpen","mouthOpen","mouthCurve","brow"],
   upper:["head","torso","leftShoulder","leftElbow","rightShoulder","rightElbow"],
-  lower:["leftHip","rightHip","leftKnee","rightKnee"]
+  lower:["leftHip","rightHip","leftKnee","rightKnee","leftFoot","rightFoot"]
 };
 function evaluateMotionClip(clip:MotionClip,at:number):Pose {
   const keys=[...clip.keyframes].sort((a,b)=>a.offset-b.offset);
@@ -595,7 +597,7 @@ function draw() {
   const leftLeg=legPoints(-1),rightLeg=legPoints(1);
   for (const leg of [leftLeg,rightLeg]) {
     drawLimb(leg.hip,leg.knee,29,"#3b3935");circle(leg.knee,12,"#b17d5c");drawLimb(leg.knee,leg.ankle,23,"#383632");
-    ctx.save();ctx.translate(leg.ankle.x,leg.ankle.y);ctx.rotate(leg.shinAngle);ctx.fillStyle="#272522";ctx.beginPath();ctx.roundRect(-17,-2,39,13,6);ctx.fill();ctx.restore();
+    ctx.save();ctx.translate(leg.ankle.x,leg.ankle.y);ctx.rotate(leg.shinAngle+(leg===leftLeg?pose.leftFoot:pose.rightFoot)*Math.PI/180);ctx.beginPath();ctx.moveTo(-18,-3);ctx.quadraticCurveTo(-10,-8,8,-6);ctx.lineTo(20,-3);ctx.quadraticCurveTo(24,4,17,9);ctx.lineTo(-13,9);ctx.quadraticCurveTo(-21,6,-18,-3);ctx.closePath();ctx.fillStyle="#272522";ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle="#171613";ctx.stroke();ctx.beginPath();ctx.moveTo(-13,1);ctx.quadraticCurveTo(0,-2,15,1);ctx.strokeStyle="#655447";ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
   }
   // Torso pivot, silhouette
   ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
