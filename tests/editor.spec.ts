@@ -135,14 +135,22 @@ test("keyframes can be repositioned on the timeline and remain saved", async ({ 
 test("character and background layers toggle independently and persist", async ({ page }) => {
   await page.goto("/");
   await page.locator('[data-layer="character"]').click();
-  await expect(page.locator("#stage")).toHaveCSS("opacity", "0");
+  await expect(page.locator("#stage")).toHaveAttribute("data-character-visible", "false");
   await page.locator('[data-layer="background"]').click();
   await expect(page.locator(".stage-wrap")).toHaveClass(/background-hidden/);
+  const transparentPixel = await page.locator("#stage").evaluate(el => (el as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 1, 1).data[3]);
+  expect(transparentPixel).toBe(0);
+
   await page.reload();
-  await expect(page.locator("#stage")).toHaveCSS("opacity", "0");
+  await expect(page.locator("#stage")).toHaveAttribute("data-character-visible", "false");
   await expect(page.locator(".stage-wrap")).toHaveClass(/background-hidden/);
+  const stillTransparent = await page.locator("#stage").evaluate(el => (el as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 1, 1).data[3]);
+  expect(stillTransparent).toBe(0);
+
   await page.locator('[data-layer="character"]').click();
-  await expect(page.locator("#stage")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#stage")).toHaveAttribute("data-character-visible", "true");
   await page.locator('[data-layer="background"]').click();
   await expect(page.locator(".stage-wrap")).not.toHaveClass(/background-hidden/);
+  const opaquePixel = await page.locator("#stage").evaluate(el => (el as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 1, 1).data[3]);
+  expect(opaquePixel).toBe(255);
 });
