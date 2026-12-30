@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { stat } from "node:fs/promises";
 
 test("the animation workspace edits, keys, plays and persists a pose", async ({ page }) => {
   await page.goto("/");
@@ -92,6 +93,9 @@ test("a short animation exports as a playable WebM download", async ({ page }) =
   await page.locator("#render-video").click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.webm$/);
+  const path = await download.path();
+  expect(path).toBeTruthy();
+  expect((await stat(path!)).size).toBeGreaterThan(1000);
   await expect(page.locator("#render-video")).toBeEnabled();
   await expect(page.locator("#frame-label")).toHaveText("F 000");
 });
