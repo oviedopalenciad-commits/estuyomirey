@@ -295,8 +295,10 @@ function resizeCanvas() {
 type Point = { x:number; y:number };
 const origin = { x: 450, y: 380 };
 function armPoints(side: -1|1, shoulder: number, elbow: number) {
-  const sx = origin.x + side*48, sy = origin.y - 110;
-  const a = side * shoulder;
+  const torso = pose.torso * Math.PI / 180, cos = Math.cos(torso), sin = Math.sin(torso);
+  const localX = side * 48, localY = -110;
+  const sx = origin.x + localX*cos - localY*sin, sy = origin.y + localX*sin + localY*cos;
+  const a = torso + side * shoulder;
   const ex = sx + side * Math.sin(a) * 78, ey = sy + Math.cos(a) * 78;
   const b = a + side * elbow;
   const wx = ex + side * Math.sin(b) * 68, wy = ey + Math.cos(b) * 68;
@@ -345,14 +347,15 @@ function draw() {
   const left=armPoints(-1,pose.leftShoulder*Math.PI/180,pose.leftElbow*Math.PI/180);
   const right=armPoints(1,pose.rightShoulder*Math.PI/180,pose.rightElbow*Math.PI/180);
   for (const arm of [left,right]) { drawLimb(arm.shoulder,arm.elbow,23,"#b98260");circle(arm.elbow,11,"#b98260");drawLimb(arm.elbow,arm.wrist,19,"#b98260");circle(arm.wrist,9,"#d39b77"); }
-  // Neck and head
-  ctx.fillStyle="#b98260";ctx.fillRect(438,208,24,35);
-  ctx.save();ctx.translate(450,170);ctx.rotate(pose.head*Math.PI/180);
+  // Neck and head follow the torso as a connected upper-body hierarchy.
+  ctx.save();ctx.translate(origin.x,origin.y);ctx.rotate(pose.torso*Math.PI/180);
+  ctx.fillStyle="#b98260";ctx.fillRect(-12,-172,24,35);
+  ctx.save();ctx.translate(0,-210);ctx.rotate(pose.head*Math.PI/180);
   ctx.beginPath();ctx.ellipse(0,0,39,48,0,0,Math.PI*2);ctx.fillStyle="#bd8968";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#28251f";ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,-25,40,28,0,Math.PI,Math.PI*2);ctx.fillStyle="#211e1b";ctx.fill();
   for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(i*10,-42-Math.abs(i)*2,10,0,Math.PI*2);ctx.fill();}
   circle({x:-13,y:-2},2.8,"#27221e");circle({x:13,y:-2},2.8,"#27221e");
-  ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();
+  ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();ctx.restore();ctx.restore();
   // Interactive controls
   const handles=[{id:"left",p:left.wrist},{id:"right",p:right.wrist}];
   handles.forEach(h=>{ctx.beginPath();ctx.arc(h.p.x,h.p.y,14,0,Math.PI*2);ctx.fillStyle=drag===h.id?"#f1c49f":"#e0a879";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#3a2c22";ctx.stroke();ctx.beginPath();ctx.arc(h.p.x,h.p.y,4,0,Math.PI*2);ctx.fillStyle="#30251e";ctx.fill();});
