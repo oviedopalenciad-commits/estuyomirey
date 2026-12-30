@@ -91,7 +91,8 @@ function validProject(p: Project): boolean {
   return !!p && p.schema === 1 && p.fps === 24 && typeof p.name === "string"
     && Number.isInteger(p.duration) && p.duration >= 24 && p.duration <= 2400
     && Array.isArray(p.keyframes) && p.keyframes.length > 0
-    && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))\n    && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
+    && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))
+    && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
       && Object.values(k.pose).length === 8
       && Object.values(k.pose).every(v => Number.isFinite(v))
