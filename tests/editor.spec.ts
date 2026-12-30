@@ -99,3 +99,34 @@ test("a short animation exports as a playable WebM download", async ({ page }) =
   await expect(page.locator("#render-video")).toBeEnabled();
   await expect(page.locator("#frame-label")).toHaveText("F 000");
 });
+
+
+test("keyframes can be repositioned on the timeline and remain saved", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#scrubber").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "24";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#rightShoulder").evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = "45";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator("#add-key").click();
+
+  const track = await page.locator("#track").boundingBox();
+  expect(track).not.toBeNull();
+  const startX = track!.x + track!.width * 24 / 239;
+  const targetX = track!.x + track!.width * 72 / 239;
+  const y = track!.y + 18;
+  await page.mouse.move(startX, y);
+  await page.mouse.down();
+  await page.mouse.move(targetX, y, { steps: 8 });
+  await page.mouse.up();
+
+  await expect(page.getByRole("button", { name: "Ir al fotograma clave 72" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Ir al fotograma clave 72" }).click();
+  await expect(page.locator("#out-rightShoulder")).toHaveText("45°");
+});
