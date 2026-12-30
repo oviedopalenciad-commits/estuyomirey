@@ -252,9 +252,9 @@ test("head and shoulder pivots follow torso rotation instead of separating", asy
     const py = Math.round(((rect.height - 640 * scale) / 2 + point.y * scale) * dpr);
     return Array.from(canvas.getContext("2d")!.getImageData(px, py, 1, 1).data).slice(0, 3);
   }, { x, y });
-  const before = await sample(539, 170);
+  const before = await sample(539, 190);
   await page.locator("#torso").fill("25");
-  const after = await sample(539, 170);
+  const after = await sample(539, 190);
   expect(after).not.toEqual(before);
   expect(after).toEqual([189, 137, 104]);
 });
