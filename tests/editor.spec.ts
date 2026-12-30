@@ -82,3 +82,16 @@ test("keyframes support saved easing curves and interpolate poses", async ({ pag
   });
   await expect(page.locator("#out-rightShoulder")).toHaveText("45°");
 });
+
+
+test("a short animation exports as a playable WebM download", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#duration").fill("24");
+  await page.locator("#duration").press("Enter");
+  const downloadPromise = page.waitForEvent("download", { timeout: 15000 });
+  await page.locator("#render-video").click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/\.webm$/);
+  await expect(page.locator("#render-video")).toBeEnabled();
+  await expect(page.locator("#frame-label")).toHaveText("F 000");
+});
