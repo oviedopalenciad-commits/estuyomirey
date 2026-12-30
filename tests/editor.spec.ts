@@ -500,8 +500,8 @@ test("motion composition overlays selected body channels with a time offset and 
   await page.locator("#motion-name").fill("Expresión superpuesta");
   await page.locator("#save-motion").click();
 
-  await page.locator("#motion-select").selectOption({label:/Base corporal/});
-  await page.locator("#compose-overlay-select").selectOption({label:/Expresión superpuesta/});
+  await page.locator("#motion-select").selectOption({label:"Base corporal · 25 f"});
+  await page.locator("#compose-overlay-select").selectOption({label:"Expresión superpuesta · 25 f"});
   await page.locator("#compose-channel").selectOption("face");
   await page.locator("#compose-offset").fill("12");
   await page.locator("#compose-name").fill("Gesto compuesto");
