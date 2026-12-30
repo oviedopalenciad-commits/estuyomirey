@@ -4,7 +4,7 @@ type Pose = {
   rightShoulder: number; rightElbow: number;
   leftHip: number; rightHip: number;
   leftKnee: number; rightKnee: number;
-  eyeOpen: number; mouthOpen: number; brow: number;
+  eyeOpen: number; mouthOpen: number; mouthCurve: number; brow: number;
 };
 type Keyframe = { id: string; frame: number; pose: Pose; easing?: "linear" | "easeIn" | "easeOut" | "easeInOut" };
 type BackgroundAsset = { name: string; dataUrl: string };
@@ -12,7 +12,7 @@ type MotionClip = { id: string; name: string; duration: number; keyframes: Array
 type Project = { schema: 1; name: string; fps: 24; duration: number; keyframes: Keyframe[]; layers?: { character: boolean; background: boolean }; backgroundAsset?: BackgroundAsset; motionLibrary?: MotionClip[] };
 type Scene = { id: string; project: Project };
 type Workspace = { schema: 1; activeSceneId: string; scenes: Scene[] };
-const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0, eyeOpen: 100, mouthOpen: 0, brow: 0 });
+const neutral = (): Pose => ({ head: 0, torso: 0, leftShoulder: 0, leftElbow: 0, rightShoulder: 0, rightElbow: 0, leftHip: 0, rightHip: 0, leftKnee: 0, rightKnee: 0, eyeOpen: 100, mouthOpen: 0, mouthCurve: 0, brow: 0 });
 const completePose = (value: Partial<Pose>): Pose => ({ ...neutral(), ...value });
 const initial: Project = { schema: 1, name: "Mi primera escena", fps: 24, duration: 240, keyframes: [{ id: "kf-0", frame: 0, pose: neutral() }], layers: { character: true, background: true } };
 const STORAGE = "estudio-mirey.project.v1";
@@ -68,6 +68,7 @@ root.innerHTML = `
       <div class="inspector-section"><div class="section-title">EXPRESIÓN FACIAL</div>
         <div class="control-group"><div class="control-label"><label for="eyeOpen">Apertura de ojos</label><output id="out-eyeOpen">100°</output></div><input id="eyeOpen" data-prop="eyeOpen" type="range" min="0" max="100" value="100"></div>
         <div class="control-group"><div class="control-label"><label for="mouthOpen">Apertura de boca</label><output id="out-mouthOpen">0°</output></div><input id="mouthOpen" data-prop="mouthOpen" type="range" min="0" max="100" value="0"></div>
+        <div class="control-group"><div class="control-label"><label for="mouthCurve">Curvatura de boca</label><output id="out-mouthCurve">0°</output></div><input id="mouthCurve" data-prop="mouthCurve" type="range" min="-30" max="30" value="0"></div>
         <div class="control-group"><div class="control-label"><label for="brow">Cejas</label><output id="out-brow">0°</output></div><input id="brow" data-prop="brow" type="range" min="-30" max="30" value="0"></div>
         <div class="expression-presets"><button type="button" data-expression="neutral">Neutra</button><button type="button" data-expression="happy">Alegre</button><button type="button" data-expression="surprised">Sorpresa</button><button type="button" data-expression="concerned">Preocupación</button></div>
       </div>
@@ -142,10 +143,10 @@ function validProject(p: Project): boolean {
     && Array.isArray(p.keyframes) && p.keyframes.length > 0
     && (p.layers === undefined || (typeof p.layers.character === "boolean" && typeof p.layers.background === "boolean"))
     && (p.backgroundAsset === undefined || (typeof p.backgroundAsset.name === "string" && typeof p.backgroundAsset.dataUrl === "string" && p.backgroundAsset.dataUrl.length <= 3000000 && /^data:image\/(png|jpeg|webp);base64,/.test(p.backgroundAsset.dataUrl)))
-    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13)))))
+    && (p.motionLibrary === undefined || (Array.isArray(p.motionLibrary) && p.motionLibrary.length <= 100 && p.motionLibrary.every(m => typeof m.id === "string" && typeof m.name === "string" && m.name.length > 0 && Number.isInteger(m.duration) && m.duration >= 1 && m.duration <= 2400 && Array.isArray(m.keyframes) && m.keyframes.length > 0 && m.keyframes.length <= 200 && m.keyframes.every(k => Number.isInteger(k.offset) && k.offset >= 0 && k.offset < m.duration && k.pose && Object.values(k.pose).every(v => Number.isFinite(v)) && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14)))))
     && p.keyframes.every(k => typeof k.id === "string" && Number.isInteger(k.frame)
       && k.frame >= 0 && k.frame < p.duration && k.pose
-      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13)
+      && (Object.keys(k.pose).length === 8 || Object.keys(k.pose).length === 10 || Object.keys(k.pose).length === 13 || Object.keys(k.pose).length === 14)
       && Object.values(k.pose).every(v => Number.isFinite(v))
       && (k.easing === undefined || ["linear","easeIn","easeOut","easeInOut"].includes(k.easing)));
 }
@@ -185,7 +186,7 @@ function validMotionClip(value: unknown): value is MotionClip {
   const clip=value as MotionClip;
   return typeof clip.id==="string"&&typeof clip.name==="string"&&clip.name.length>0&&Number.isInteger(clip.duration)&&clip.duration>=1&&clip.duration<=2400
     &&Array.isArray(clip.keyframes)&&clip.keyframes.length>0&&clip.keyframes.length<=200
-    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10||Object.keys(key.pose).length===13)&&Object.values(key.pose).every(v=>Number.isFinite(v)));
+    &&clip.keyframes.every(key=>Number.isInteger(key.offset)&&key.offset>=0&&key.offset<clip.duration&&!!key.pose&&(Object.keys(key.pose).length===8||Object.keys(key.pose).length===10||Object.keys(key.pose).length===13||Object.keys(key.pose).length===14)&&Object.values(key.pose).every(v=>Number.isFinite(v)));
 }
 function loadPersonalMotions(): MotionClip[] {
   try{const raw=localStorage.getItem(PERSONAL_MOTION_STORAGE);if(!raw)return[];const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.filter(validMotionClip).slice(0,300):[];}catch{return[];}
@@ -477,10 +478,10 @@ function draw() {
     ctx.save();ctx.translate(x,-12);ctx.rotate((x<0?-1:1)*pose.brow*Math.PI/180);ctx.beginPath();ctx.moveTo(-5,0);ctx.quadraticCurveTo(0,-2.5,5,0);ctx.strokeStyle="#35251e";ctx.lineWidth=2.5;ctx.lineCap="round";ctx.stroke();ctx.restore();
   }
   if(pose.mouthOpen>2){
-    ctx.beginPath();ctx.ellipse(0,18,4+pose.mouthOpen*.075,1.5+pose.mouthOpen*.13,0,0,Math.PI*2);ctx.fillStyle="#4c2524";ctx.fill();
+    ctx.beginPath();ctx.ellipse(0,18-pose.mouthCurve*.08,4+pose.mouthOpen*.075,1.5+pose.mouthOpen*.13,0,0,Math.PI*2);ctx.fillStyle="#4c2524";ctx.fill();
     if(pose.mouthOpen>45){ctx.beginPath();ctx.ellipse(0,24,3,1.5,0,0,Math.PI*2);ctx.fillStyle="#b86c63";ctx.fill();}
   }else{
-    ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22+pose.brow*.04,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-8,17);ctx.quadraticCurveTo(0,22+pose.mouthCurve*.22,8,17);ctx.strokeStyle="#704d3d";ctx.lineWidth=2;ctx.stroke();
   }
   ctx.restore();ctx.restore();
   // Contextual handles for arms, legs, torso and head.
@@ -715,11 +716,11 @@ function importProject(file:File) {
 document.querySelectorAll<HTMLInputElement>("[data-prop]").forEach(input=>{
   input.addEventListener("input",()=>{const prop=input.dataset.prop as keyof Pose;setPoseValue(prop,Number(input.value));});
 });
-const expressionPresets: Record<string,Pick<Pose,"eyeOpen"|"mouthOpen"|"brow">> = {
+const expressionPresets: Record<string,Pick<Pose,"eyeOpen"|"mouthOpen"|"mouthCurve"|"brow">> = {
   neutral:{eyeOpen:100,mouthOpen:0,brow:0},
-  happy:{eyeOpen:82,mouthOpen:8,brow:-8},
-  surprised:{eyeOpen:100,mouthOpen:72,brow:-22},
-  concerned:{eyeOpen:78,mouthOpen:10,brow:18}
+  happy:{eyeOpen:82,mouthOpen:8,mouthCurve:18,brow:-8},
+  surprised:{eyeOpen:100,mouthOpen:72,mouthCurve:0,brow:-22},
+  concerned:{eyeOpen:78,mouthOpen:10,mouthCurve:-14,brow:18}
 };
 document.querySelectorAll<HTMLButtonElement>("[data-expression]").forEach(button=>button.addEventListener("click",()=>{
   const preset=expressionPresets[button.dataset.expression??""];if(!preset)return;
