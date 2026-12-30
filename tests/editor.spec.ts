@@ -130,3 +130,19 @@ test("keyframes can be repositioned on the timeline and remain saved", async ({ 
   await page.getByRole("button", { name: "Ir al fotograma clave 72" }).click();
   await expect(page.locator("#out-rightShoulder")).toHaveText("45°");
 });
+
+
+test("character and background layers toggle independently and persist", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('[data-layer="character"]').click();
+  await expect(page.locator("#stage")).toHaveCSS("opacity", "0");
+  await page.locator('[data-layer="background"]').click();
+  await expect(page.locator(".stage-wrap")).toHaveClass(/background-hidden/);
+  await page.reload();
+  await expect(page.locator("#stage")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".stage-wrap")).toHaveClass(/background-hidden/);
+  await page.locator('[data-layer="character"]').click();
+  await expect(page.locator("#stage")).toHaveCSS("opacity", "1");
+  await page.locator('[data-layer="background"]').click();
+  await expect(page.locator(".stage-wrap")).not.toHaveClass(/background-hidden/);
+});
