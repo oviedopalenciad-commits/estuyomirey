@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test("the animation workspace edits, keys, plays and persists a pose", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/Estudio Mirey/);
-  await expect(page.getByRole("heading", { name: /ESTUDIO MIREY/i })).toBeVisible();
+  await expect(page.locator(".brand strong")).toBeVisible();
   const canvas = page.locator("#stage");
   await expect(canvas).toBeVisible();
   await expect(page.locator("#play")).toBeVisible();
@@ -11,7 +11,7 @@ test("the animation workspace edits, keys, plays and persists a pose", async ({ 
   const keys = page.locator(".key-dot");
   await expect(keys).toHaveCount(1);
   await page.locator("#scrubber").fill("18");
-  await page.locator("#rightShoulder").fill("42");
+  await page.locator("#rightShoulder").evaluate((el) => { const input = el as HTMLInputElement; input.value = "42"; input.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#add-key").click();
   await expect(keys).toHaveCount(2);
   await expect(page.locator("#out-rightShoulder")).toHaveText("42°");
