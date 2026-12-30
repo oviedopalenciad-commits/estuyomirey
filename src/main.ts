@@ -717,7 +717,7 @@ document.querySelectorAll<HTMLInputElement>("[data-prop]").forEach(input=>{
   input.addEventListener("input",()=>{const prop=input.dataset.prop as keyof Pose;setPoseValue(prop,Number(input.value));});
 });
 const expressionPresets: Record<string,Pick<Pose,"eyeOpen"|"mouthOpen"|"mouthCurve"|"brow">> = {
-  neutral:{eyeOpen:100,mouthOpen:0,brow:0},
+  neutral:{eyeOpen:100,mouthOpen:0,mouthCurve:0,brow:0},
   happy:{eyeOpen:82,mouthOpen:8,mouthCurve:18,brow:-8},
   surprised:{eyeOpen:100,mouthOpen:72,mouthCurve:0,brow:-22},
   concerned:{eyeOpen:78,mouthOpen:10,mouthCurve:-14,brow:18}
