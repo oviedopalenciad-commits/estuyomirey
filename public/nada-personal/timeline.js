@@ -5,7 +5,7 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
   const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','x'];
-  const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
+  const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22],pierna_izq:[-55,55],rodilla_izq:[-120,120],pierna_der:[-55,55],rodilla_der:[-120,120] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,simulationTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput,easingInput;
   let draggingKey=null;
