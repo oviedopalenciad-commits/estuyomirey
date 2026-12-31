@@ -4,7 +4,7 @@
   const VERSION = 1;
   const WORKSPACE_FORMAT = 'nada-personal-workspace';
   const MAX_SCENES = 50;
-  const MANUAL_JOINTS = ['brazo_izq','codo_izq','brazo_der','codo_der','hombro_izq','hombro_der','torso','cabeza'];
+  const MANUAL_JOINTS = ['brazo_izq','codo_izq','brazo_der','codo_der','hombro_izq','hombro_der','torso','cabeza','pierna_izq','rodilla_izq','pierna_der','rodilla_der','parpado'];
   let api = null;
   let workspace = null;
   let defaultProject = null;
