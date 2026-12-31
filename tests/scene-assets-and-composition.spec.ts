@@ -22,7 +22,11 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     });
   }, firstScene);
   expect(firstKey).toBe(true);
-  await page.locator("#audio").setInputFiles({ name: "voz.mp3", mimeType: "audio/mpeg", buffer: Buffer.from([0,1,2,3,4,5]) });
+  const samples=800,sampleRate=8000,wav=Buffer.alloc(44+samples*2);
+  wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVE",8);wav.write("fmt ",12);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(sampleRate,24);wav.writeUInt32LE(sampleRate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(samples*2,40);
+  for(let i=0;i<samples;i++)wav.writeInt16LE(Math.round(Math.sin(2*Math.PI*440*i/sampleRate)*1000),44+i*2);
+  await page.locator("#audio").setInputFiles({ name: "voz.wav", mimeType: "audio/wav", buffer: wav });
+  await page.waitForFunction(() => (window as any).__anim.audioDuration() > 0);
   await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":audio");get.onsuccess=()=>resolve(Boolean(get.result));};}), firstScene);
   await page.locator("#files").setInputFiles({ name: "boca_A.png", mimeType: "image/png", buffer: png });
   await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":parts");get.onsuccess=()=>resolve(Array.isArray(get.result)&&get.result.length===1);};}), firstScene);
@@ -33,7 +37,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   expect(exported[firstScene].settings.showCharacter).toBe(false);
   expect(exported[firstScene].parts).toHaveLength(1);
   expect(exported[firstScene].parts[0].name).toBe("boca_A.png");
-  expect(exported[firstScene].audio).toMatch(/^data:audio\/mpeg;base64,/);
+  expect(exported[firstScene].audio).toMatch(/^data:audio\/wav;base64,/);
   await page.evaluate(async (assets) => (window as any).__sceneAssets.importWorkspace(assets,["copied-scene"]), { "copied-scene": exported[firstScene] });
   const copiedAsset = await page.evaluate(async () => new Promise((resolve, reject) => {
     const request=indexedDB.open("nada-personal-assets",1);
@@ -62,12 +66,14 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     request.onerror=()=>reject(request.error);
   }), duplicateScene);
   expect(duplicateHasBackground).toBe(true);
+  await page.waitForFunction(() => (window as any).__anim.audioDuration() > 0);
 
   await page.locator("#scene-new").click();
   await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
   await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
   const secondScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(secondScene).not.toBe(firstScene);
+  await expect.poll(() => page.evaluate(() => (window as any).__anim.audioDuration())).toBe(0);
   expect(await page.evaluate(() => (window as any).__anim.customPartsCount())).toBe(0);
   const secondHasBackground = await page.evaluate(async (id) => {
     return new Promise((resolve, reject) => {
@@ -82,6 +88,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   }, secondScene);
   expect(secondHasBackground).toBe(false);
   await page.locator("#scene-select").selectOption(firstScene);
+  await page.waitForFunction(() => (window as any).__anim.audioDuration() > 0);
   expect(await page.evaluate(() => (window as any).__anim.S.man.pierna_izq)).toBe(20);
   expect(await page.evaluate(() => (window as any).__anim.S.man.parpado)).toBe(30);
   await expect.poll(() => page.evaluate(() => (window as any).__anim.customPartsCount())).toBe(1);
