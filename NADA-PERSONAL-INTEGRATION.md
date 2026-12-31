@@ -14,18 +14,22 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Guardado local automático, importación/exportación del espacio de trabajo y compatibilidad con proyectos individuales anteriores.
 - Historial de deshacer/rehacer por escena, incluidos Ctrl/Cmd+Z y Ctrl/Cmd+Y.
 - Arrastre de muñecas con cinemática inversa de dos segmentos para ajustar hombro y codo.
+- Manipulación directa de cabeza y torso con límites angulares; no cambia ni redibuja los assets del personaje.
+- Capas de personaje, fondo personalizado y superposición frontal; importación PNG/JPEG/WebP, ajuste cubrir/contener y opacidad de la capa frontal.
+- Almacenamiento de medios y ajustes por escena en IndexedDB; duplicar una escena copia sus medios y eliminarla limpia sus entradas.
+- Composición de movimientos por canales (rostro, tren superior, tren inferior o cuerpo completo), combinando claves y respetando las transiciones originales cuando coinciden.
 - Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma.
-- Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores.
+- Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores, o superponerla en un canal seleccionado.
 - Se conservan los recursos visuales, los controles de expresión/gestos, la voz, el audio y la grabación audiovisual que ya tenía el editor base.
 
-**Verificación automatizada:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. Esto verifica los flujos automatizados descritos; no sustituye una revisión visual manual del movimiento y de las ilustraciones.
+**Verificación automatizada anterior:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. Las nuevas pruebas de medios, composición y manipulación de cabeza/torso se añadieron después; la primera ejecución de esas pruebas detectó tres fallos (fixture PNG inválido y dos esperas de montaje de la biblioteca). Se corrigieron las causas aparentes y falta repetir la suite sobre el HEAD actual. No se presenta aún como aprobado.
 
 ## Trabajo pendiente antes de considerar completa la integración
 
 - Revisar visualmente el arrastre y la simulación con el personaje en movimiento, manteniendo intactos sus assets, proporciones y trazos.
-- Migrar las capacidades de Mirey que aún no están integradas: manipulación directa de torso/cabeza/piernas, capas y controles adicionales del rig.
-- Ampliar la composición de movimientos y la edición de timeline más allá de la inserción secuencial implementada.
-- Resolver la persistencia de medios importados: las URLs `blob:` de audio/recursos no sobreviven a una recarga; se requiere almacenamiento persistente apropiado.
+- Añadir manipulación directa de piernas mediante IK. La articulación de cabeza y torso ya está implementada; el rig original de Mirey tenía más grados de libertad que el rig gráfico Claude.
+- Migrar otras capacidades de timeline/canales que no se cubren con la composición actual.
+- La persistencia IndexedDB cubre los fondos y superposiciones importados. El audio subido y las piezas de personaje personalizadas todavía no se conservan tras recargar; tampoco se incluyen todavía en el JSON exportado del espacio de trabajo.
 - Completar la revisión del flujo de proyecto y de los recursos antes de retirar el editor antiguo.
 
 ## Publicación: discrepancia verificada
