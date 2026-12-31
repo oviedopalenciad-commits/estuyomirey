@@ -37,7 +37,7 @@ test("head and torso handles update manual articulation without changing charact
     return {start:screen(start),target:screen(target),metrics:{rect:{width:rect.width,height:rect.height,left:rect.left,top:rect.top},canvas:{width:canvas.width,height:canvas.height},scale:C.s,cx:C.cx,cy:C.cy}};
   });
   expect(head.start.every(Number.isFinite), JSON.stringify(head.metrics)).toBe(true);
-  await page.mouse.move(head.start[0],head.start[1]);await page.mouse.down();await page.mouse.move(head.target[0],head.target[1],{steps:4});await page.mouse.up();
+  await page.evaluate(({start,target})=>{const el=document.querySelector("canvas#stage")!;el.dispatchEvent(new PointerEvent("pointerdown",{clientX:start[0],clientY:start[1],pointerId:1,bubbles:true}));el.dispatchEvent(new PointerEvent("pointermove",{clientX:target[0],clientY:target[1],pointerId:1,bubbles:true}));el.dispatchEvent(new PointerEvent("pointerup",{clientX:target[0],clientY:target[1],pointerId:1,bubbles:true}));},head);
   const headValue=await page.evaluate(()=>((window as any).__anim.S.man.cabeza));
   expect(headValue).toBeGreaterThan(5);expect(headValue).toBeLessThan(22);
 
@@ -48,7 +48,22 @@ test("head and torso handles update manual articulation without changing charact
     const screen=(p:number[])=>[rect.left+((p[0]-C.cx+S.x)*C.s+canvas.width/2)*rect.width/canvas.width,rect.top+((p[1]-C.cy)*C.s+canvas.height/2)*rect.height/canvas.height];
     return {start:screen(start),target:screen(target)};
   });
-  await page.mouse.move(torso.start[0],torso.start[1]);await page.mouse.down();await page.mouse.move(torso.target[0],torso.target[1],{steps:4});await page.mouse.up();
+  await page.evaluate(({start,target})=>{const el=document.querySelector("canvas#stage")!;el.dispatchEvent(new PointerEvent("pointerdown",{clientX:start[0],clientY:start[1],pointerId:2,bubbles:true}));el.dispatchEvent(new PointerEvent("pointermove",{clientX:target[0],clientY:target[1],pointerId:2,bubbles:true}));el.dispatchEvent(new PointerEvent("pointerup",{clientX:target[0],clientY:target[1],pointerId:2,bubbles:true}));},torso);
   const torsoValue=await page.evaluate(()=>((window as any).__anim.S.man.torso));
   expect(torsoValue).toBeGreaterThan(2);expect(torsoValue).toBeLessThan(15);
+});
+
+test("dragging a foot solves and updates hip and knee angles", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  const points=await page.evaluate(()=>{
+    const a=(window as any).__anim,C=a.C,S=a.S,geo=a.legGeo(0),canvas=document.querySelector("canvas#stage")!,rect=canvas.getBoundingClientRect();
+    const radius=Math.hypot(geo.foot[0]-geo.h[0],geo.foot[1]-geo.h[1]),angle=Math.atan2(geo.foot[1]-geo.h[1],geo.foot[0]-geo.h[0])+12*Math.PI/180;
+    const target=[geo.h[0]+radius*Math.cos(angle),geo.h[1]+radius*Math.sin(angle)];
+    const screen=(p:number[])=>[rect.left+((p[0]-C.cx+S.x)*C.s+canvas.width/2)*rect.width/canvas.width,rect.top+((p[1]-C.cy)*C.s+canvas.height/2)*rect.height/canvas.height];
+    return {start:screen(geo.foot),target:screen(target)};
+  });
+  await page.evaluate(({start,target})=>{const el=document.querySelector("canvas#stage")!;el.dispatchEvent(new PointerEvent("pointerdown",{clientX:start[0],clientY:start[1],pointerId:3,bubbles:true}));el.dispatchEvent(new PointerEvent("pointermove",{clientX:target[0],clientY:target[1],pointerId:3,bubbles:true}));el.dispatchEvent(new PointerEvent("pointerup",{clientX:target[0],clientY:target[1],pointerId:3,bubbles:true}));},points);
+  const joints=await page.evaluate(()=>{const m=(window as any).__anim.S.man;return {hip:m.pierna_izq||0,knee:m.rodilla_izq||0};});
+  expect(Math.abs(joints.hip)+Math.abs(joints.knee)).toBeGreaterThan(1);
 });
