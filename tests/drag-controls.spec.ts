@@ -57,7 +57,7 @@ test("dragging a foot solves and updates hip and knee angles", async ({ page }) 
   await page.goto("/nada-personal/index.html");
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   const points=await page.evaluate(()=>{
-    const a=(window as any).__anim,C=a.C,S=a.S,geo=a.legGeo(0),canvas=document.querySelector("canvas#stage")!,rect=canvas.getBoundingClientRect();
+    const a=(window as any).__anim; a.run('piernas quieto',true); const C=a.C,S=a.S,geo=a.legGeo(0),canvas=document.querySelector("canvas#stage")!,rect=canvas.getBoundingClientRect();
     const radius=Math.hypot(geo.foot[0]-geo.h[0],geo.foot[1]-geo.h[1]),angle=Math.atan2(geo.foot[1]-geo.h[1],geo.foot[0]-geo.h[0])+12*Math.PI/180;
     const target=[geo.h[0]+radius*Math.cos(angle),geo.h[1]+radius*Math.sin(angle)];
     const screen=(p:number[])=>[rect.left+((p[0]-C.cx+S.x)*C.s+canvas.width/2)*rect.width/canvas.width,rect.top+((p[1]-C.cy)*C.s+canvas.height/2)*rect.height/canvas.height];
