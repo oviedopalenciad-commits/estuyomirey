@@ -539,8 +539,8 @@ function draw() {
   window.__sceneAssets?.drawBackground?.(g, W, H);
   g.translate(W / 2, H / 2); g.scale(C.s, C.s); g.translate(-C.cx, -C.cy);
   g.translate(S.x, 0);
-  const moving = /_a_la_/.test(S.legs);
-  if (S.bg !== 'verde') { g.fillStyle = 'rgba(60,25,10,.2)'; g.beginPath(); g.ellipse(208 + (S.view === 'frente' && !S.pose ? C.bx : 0), 1155, 185 * (1 + (C.hop || 0) / 700), 17, 0, 0, 7); g.fill(); }
+  const moving = /_a_la_/.test(S.legs),characterVisible=window.__sceneAssets?.characterVisible?.() !== false;
+  if (characterVisible && S.bg !== 'verde') { g.fillStyle = 'rgba(60,25,10,.2)'; g.beginPath(); g.ellipse(208 + (S.view === 'frente' && !S.pose ? C.bx : 0), 1155, 185 * (1 + (C.hop || 0) / 700), 17, 0, 0, 7); g.fill(); }
   let view = VIEWS[S.view], pose = S.pose, flip = 1, bob = 0;
   if (moving) {
     const run = S.legs.startsWith('correr'); flip = S.legs.endsWith('derecha') ? 1 : -1;
@@ -549,7 +549,7 @@ function draw() {
     bob = -Math.abs(Math.sin((now - legsAt) * (run ? 14 : 8))) * (run ? 30 : 12);
   }
   if (oneShot && oneShot.name === 'giro_completo') { const seq = Object.keys(VIEWS); view = VIEWS[seq[Math.floor((now - oneShot.at) / ONESHOTS.giro_completo * 6) % 6]]; pose = null; }
-  if (window.__sceneAssets?.characterVisible?.() !== false) {
+  if (characterVisible) {
     if (pose) { const p = A.poses[pose]; still(IMG.poses[pose], p.w * 2.04, p.h * 2.04, flip, bob + Math.sin(now * 2) * 3); }
     else if (view) { const v = A.views[view[0]]; still(IMG.views[view[0]], v.w, v.h, view[1], bob + Math.sin(now * 2) * 3); }
     else rig();
