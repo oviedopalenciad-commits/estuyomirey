@@ -194,7 +194,9 @@ const MANUAL = {
   brazo_izq: [-10, 180, 10, 'Brazo izquierdo', 'm-arms'], codo_izq: [-150, 150, 0, 'Codo izquierdo', 'm-arms'],
   brazo_der: [-10, 180, 10, 'Brazo derecho', 'm-arms'], codo_der: [-150, 150, 0, 'Codo derecho', 'm-arms'],
   hombro_izq: [-15, 28, 0, 'Subir hombro izquierdo', 'm-arms'], hombro_der: [-15, 28, 0, 'Subir hombro derecho', 'm-arms'],
-  torso: [-15, 15, 0, 'Inclinar el torso', 'm-body'], cabeza: [-22, 22, 0, 'Ladear la cabeza', 'm-body']
+  torso: [-15, 15, 0, 'Inclinar el torso', 'm-body'], cabeza: [-22, 22, 0, 'Ladear la cabeza', 'm-body'],
+  pierna_izq: [-55, 55, 0, 'Cadera izquierda', 'm-legs'], rodilla_izq: [-120, 120, 0, 'Rodilla izquierda', 'm-legs'],
+  pierna_der: [-55, 55, 0, 'Cadera derecha', 'm-legs'], rodilla_der: [-120, 120, 0, 'Rodilla derecha', 'm-legs']
 };
 
 /* ---------- commands ---------- */
@@ -457,23 +459,39 @@ function armOver(G, i) {
   if (G.def.front) { if (bent(G)) limb(G, true); else { upperArt(G); foreArt(G); } } else if (!bent(G)) foreArt(G);
   hand(G, i);
 }
-function leg(i) {
-  const n = i ? 'der' : 'izq', m = x => i ? 415 - x : x;
-  const H = [m(158), 620], K = [m(134), 850], An = [m(111), 1062];
-  const h = [H[0] + C.bx, H[1] + C.by + C.hop], a = [An[0], An[1] - (i ? C.liftR : C.liftL) + C.hop];
-  if (S.legs === 'paso_lateral') a[0] += C.bx * .7;
-  const l1 = len(H, K), l2 = len(K, An), D = Math.max(Math.abs(l1 - l2) + 1, Math.min(l1 + l2 - .01, len(h, a)));
-  const base = Math.atan2(a[1] - h[1], a[0] - h[0]), bend = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))));
-  const t1 = base + (i ? -1 : 1) * bend, k = [h[0] + l1 * Math.cos(t1), h[1] + l1 * Math.sin(t1)], foot = [h[0] + D * Math.cos(base), h[1] + D * Math.sin(base)];
-  const t2 = Math.atan2(foot[1] - k[1], foot[0] - k[0]);
-  const shoeAt = () => { g.save(); g.translate(foot[0] - An[0], foot[1] - An[1]); part('zapato_' + n); g.restore(); };
-  if (bend > .13 && !CUSTOM['muslo_' + n] && !CUSTOM['pierna_' + n]) {
-    tube([[h, k, 50, 45], [k, along(k, foot, .84), 45, 46]], A.col.pants);
-    line(g, 4, INK, [...along(k, foot, .7), ...along(k, foot, .86)]); shoeAt(); return;
+function legGeometry(i) {
+  const n=i?'der':'izq',m=x=>i?415-x:x;
+  const H=[m(158),620],K=[m(134),850],An=[m(111),1062];
+  const h=[H[0]+C.bx,H[1]+C.by+C.hop],target=[An[0],An[1]-(i?C.liftR:C.liftL)+C.hop];
+  if(S.legs==='paso_lateral')target[0]+=C.bx*.7;
+  const l1=len(H,K),l2=len(K,An),manualHip=S.man['pierna_'+n],manualKnee=S.man['rodilla_'+n];
+  let k,foot,t1,t2,bend,baseA,baseB;
+  if(manualHip!==undefined||manualKnee!==undefined){
+    baseA=Math.atan2(K[1]-h[1],K[0]-h[0]);baseB=Math.atan2(target[1]-K[1],target[0]-K[0]);
+    const hipDelta=rad(manualHip||0),kneeDelta=rad(manualKnee||0);
+    t1=baseA+hipDelta;t2=baseB+hipDelta+kneeDelta;
+    k=[h[0]+l1*Math.cos(t1),h[1]+l1*Math.sin(t1)];
+    foot=[k[0]+l2*Math.cos(t2),k[1]+l2*Math.sin(t2)];bend=Math.abs(t2-t1);
+  }else{
+    const D=Math.max(Math.abs(l1-l2)+1,Math.min(l1+l2-.01,len(h,target)));
+    const base=Math.atan2(target[1]-h[1],target[0]-h[0]);
+    bend=Math.acos(Math.max(-1,Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))));
+    t1=base+(i?-1:1)*bend;k=[h[0]+l1*Math.cos(t1),h[1]+l1*Math.sin(t1)];
+    foot=[h[0]+D*Math.cos(base),h[1]+D*Math.sin(base)];t2=Math.atan2(foot[1]-k[1],foot[0]-k[0]);
+    baseA=Math.atan2(K[1]-h[1],K[0]-h[0]);baseB=Math.atan2(target[1]-K[1],target[0]-K[0]);
   }
-  around(h[0], h[1], H[0], H[1], deg(t1) - ang(H, K), () => part('muslo_' + n));
-  shoeAt();
-  around(k[0], k[1], K[0], K[1], deg(t2) - ang(K, An), () => part('pierna_' + n));
+  return {n,H,K,An,h,k,foot,t1,t2,bend,l1,l2,baseA,baseB};
+}
+function legGeo(i){return legGeometry(i);}
+function leg(i) {
+  const {n,H,K,An,h,k,foot,t1,t2,bend}=legGeometry(i);
+  const shoeAt=()=>{g.save();g.translate(foot[0]-An[0],foot[1]-An[1]);part('zapato_'+n);g.restore();};
+  if(bend>.13&&!CUSTOM['muslo_'+n]&&!CUSTOM['pierna_'+n]){
+    tube([[h,k,50,45],[k,along(k,foot,.84),45,46]],A.col.pants);
+    line(g,4,INK,[...along(k,foot,.7),...along(k,foot,.86)]);shoeAt();return;
+  }
+  around(h[0],h[1],H[0],H[1],deg(t1)-ang(H,K),()=>part('muslo_'+n));
+  shoeAt();around(k[0],k[1],K[0],K[1],deg(t2)-ang(K,An),()=>part('pierna_'+n));
 }
 function face() {
   const ex = EXPR[S.expr];
@@ -690,5 +708,5 @@ function init() {
   for (const k of ['rig', 'views', 'hands', 'poses']) for (const n in A[k]) jobs.push(load(A[k][n].src).then(i => { IMG[k][n] = i; }));
   await Promise.all(jobs);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
