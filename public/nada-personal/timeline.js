@@ -65,7 +65,7 @@
   }
   function setPlayhead(value,apply){
     playhead=clamp(Number(value)||0,0,duration);
-    if(range)range.value=String(Math.round(playhead*100));
+    if(range){range.max=String(Math.round(duration*100));range.value=String(Math.round(playhead*100));}
     if(timeLabel)timeLabel.textContent=playhead.toFixed(2)+' s';
     if(apply)poseAt(playhead);renderTrack();
   }
