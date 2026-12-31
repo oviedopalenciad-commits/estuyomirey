@@ -56,7 +56,9 @@ test("saved motion can be composed over selected body channels", async ({ page }
     range.value = "100"; range.dispatchEvent(new Event("input", { bubbles: true }));
     a.run("expresion triste", true); t.addKey();
   });
-  await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.mounted));
+  await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.loaded));
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => (window as any).__motionLibrary)).toMatchObject({mounted:true});
   await page.locator("#motion-name").fill("Expresión");
   await page.locator("#motion-save").click();
   await page.locator("#motion-channel").selectOption("face");
