@@ -20,7 +20,9 @@ test("saved motion clips can be inserted into the current timeline", async ({ pa
     (window as any).__timeline.addKey();
   });
 
-  await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.mounted));
+  await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.loaded));
+  await page.waitForTimeout(250);
+  expect(await page.evaluate(() => (window as any).__motionLibrary)).toMatchObject({mounted:true});
   await page.locator("#motion-name").fill("Saludo corto");
   await page.locator("#motion-save").click();
   await expect(page.locator("#motion-select option")).toHaveCount(1);
