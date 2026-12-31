@@ -18,6 +18,7 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Capas de personaje, fondo personalizado y superposición frontal; importación PNG/JPEG/WebP, ajuste cubrir/contener y opacidad de la capa frontal.
 - Almacenamiento de medios y ajustes por escena en IndexedDB; duplicar una escena copia sus medios y ajustes, y eliminarla limpia sus entradas.
 - El JSON de espacio de trabajo incorpora exportación/restauración de fondos, superposiciones, audio y piezas de personaje importadas, junto con sus ajustes por escena; los medios se validan antes de importarlos.
+- Audio, piezas de personaje (PNG/WebP/JPEG o ZIP) y capas se restauran al cambiar de escena; la biblioteca de movimientos sigue siendo local al navegador.
 - Composición de movimientos por canales (rostro, tren superior, tren inferior o cuerpo completo), combinando claves y respetando las transiciones originales cuando coinciden.
 - Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma.
 - Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores, o superponerla en un canal seleccionado.
