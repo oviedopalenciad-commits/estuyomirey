@@ -105,7 +105,7 @@
       if(!marker)return;
       const index=Array.from(track.querySelectorAll('.np-key-marker')).indexOf(marker);
       if(index<0||!keys[index])return;
-      draggingKey=keys[index];suppressMarkerClick=false;
+      draggingKey=keys[index];track.dataset.draggingKey=String(index);suppressMarkerClick=false;
       window.__projectHistory?.begin?.();
       event.preventDefault();
     },true);
@@ -122,14 +122,14 @@
       if(marker)marker.style.left=(draggingKey.time/Math.max(1,duration)*100)+'%';
       const cursor=track.querySelector('.np-playhead');
       if(cursor)cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';
-      poseAt(playhead);
+      poseAt(playhead);track.dataset.lastDragTime=String(draggingKey.time);
       suppressMarkerClick=true;
       event.preventDefault();
     },true);
     const finish=event=>{
       if(!draggingKey)return;
       const moved=suppressMarkerClick;
-      draggingKey=null;
+      draggingKey=null;delete track.dataset.draggingKey;
       if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
       window.__projectHistory?.end?.();
     };
