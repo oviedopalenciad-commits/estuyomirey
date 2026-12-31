@@ -166,7 +166,7 @@ function drop(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 2); c.quadraticCu
 /* ---------- state ---------- */
 const BASE = () => ({ view: 'frente', pose: null, expr: 'neutral', arms: 'reposo', handL: 'auto', handR: 'auto', sh: 'normal', torso: 'recto', head: 'recta', legs: 'quieto', man: {} });
 const S = Object.assign(BASE(), { shot: 'entero', bg: 'papel', auto: true, x: 0 });
-const C = { kuL: 1, kfL: 1, kuR: 1, kfR: 1, aL: 99.7, bL: 98.6, aR: 80.3, bR: 81.4, shL: 0, shR: 0, lean: 0, sx: 1, hr: 0, hx: 0, hy: 0, bx: 0, by: 0,
+const C = { kuL: 1, kfL: 1, kuR: 1, kfR: 1, aL: 99.7, bL: 98.6, aR: 80.3, bR: 81.4, shL: 0, shR: 0, lean: 0, sx: 1, sy: 1, hr: 0, hx: 0, hy: 0, bx: 0, by: 0,
   blh: 0, bli: 0, bla: 0, brh: 0, bri: 0, bra: 0, open: 1, lid: 0, lx: 0, ly: 0, liftL: 0, liftR: 0, s: .482, cx: 208, cy: 530 };
 let now = 0, oneShot = null, legsAt = 0, speech = null, mouthNow = 'reposo', letterNow = '';
 let blinkAt = 2.5, glance = [0, 0], glanceAt = 4, autoArm = null, autoAt = 0;
