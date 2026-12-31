@@ -149,7 +149,7 @@
       .map((k,index)=>({id:'motion-'+Date.now()+'-'+index,time:Number((start+k.time).toFixed(3)),pose:clone(k.pose)}));
     if(!inserted.length)return false;
     const before=keys.filter(k=>k.time<start);
-    const after=keys.filter(k=>k.time>=start).map(k=>({...k,time:Number((k.time+clipDuration).toFixed(3))}));
+    const after=keys.filter(k=>k.time>=start).map(k=>({...k,time:Number((k.time+clipDuration+.05).toFixed(3))}));
     keys=[...before,...inserted,...after].sort((a,b)=>a.time-b.time);
     const end= Math.max(start+clipDuration+1,...after.map(k=>k.time+1),duration);
     duration=clamp(end,2,120);
