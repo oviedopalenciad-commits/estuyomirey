@@ -107,10 +107,9 @@
       if(index<0||!keys[index])return;
       draggingKey=keys[index];suppressMarkerClick=false;
       window.__projectHistory?.begin?.();
-      try{track.setPointerCapture(event.pointerId);}catch(_){}
       event.preventDefault();
     },true);
-    track.addEventListener('pointermove',event=>{
+    document.addEventListener('pointermove',event=>{
       if(!draggingKey)return;
       const rect=track.getBoundingClientRect(),ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
       const index=keys.indexOf(draggingKey),low=index>0?keys[index-1].time+.02:0;
@@ -134,9 +133,8 @@
       if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
       window.__projectHistory?.end?.();
     };
-    track.addEventListener('pointerup',finish,true);
-    track.addEventListener('pointercancel',finish,true);
-    track.addEventListener('lostpointercapture',finish,true);
+    document.addEventListener('pointerup',finish,true);
+    document.addEventListener('pointercancel',finish,true);
   }
   function setPlayhead(value,apply){
     playhead=clamp(Number(value)||0,0,duration);
