@@ -319,7 +319,7 @@
       if (!file) return;
       try {
         const imported = JSON.parse(await file.text());
-        if (imported?.format === WORKSPACE_FORMAT) { applyWorkspace(imported); if(imported.sceneAssets&&window.__sceneAssets?.importWorkspace) await window.__sceneAssets.importWorkspace(imported.sceneAssets); }
+        if (imported?.format === WORKSPACE_FORMAT) { applyWorkspace(imported); if(imported.sceneAssets&&window.__sceneAssets?.importWorkspace) await window.__sceneAssets.importWorkspace(imported.sceneAssets,workspace.scenes.map(scene=>scene.id)); }
         else if (imported?.format === 'nada-personal-project' && imported.version === VERSION) {
           const id = makeId();
           workspace = {format:WORKSPACE_FORMAT,version:VERSION,activeSceneId:id,scenes:[{id,name:'Escena importada',project:imported}]};
