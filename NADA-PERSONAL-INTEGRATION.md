@@ -35,7 +35,7 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 
 ## Publicación: discrepancia verificada
 
-En el repositorio, `index.html` de `main` redirige a `/nada-personal/index.html`. Sin embargo, una consulta nueva al Worker de producción `estuyomirey` sigue devolviendo en la raíz el título y el contenido de la aplicación antigua «Estudio Mirey — Animación 2D». Cloudflare muestra la versión 69 con el 100 % del tráfico asignado.
+En el repositorio, `index.html` de `main` redirige a `/nada-personal/index.html`. Sin embargo, una consulta nueva al Worker de producción `estuyomirey` sigue devolviendo en la raíz el título y el contenido de la aplicación antigua «Estudio Mirey — Animación 2D». Cloudflare muestra la versión 69 con el 100 % del tráfico asignado. `package.json` solo define `dev`, `build`, `preview` y `test:e2e`; el repositorio no contiene `wrangler.toml`, `wrangler.jsonc` ni un comando de despliegue. Por tanto, no hay un flujo de publicación reproducible desde esta rama y no se puede atribuir el Worker activo al build actual de GitHub.
 
 La rama del PR #7 no se ha fusionado ni desplegado. Por tanto, no debe afirmarse que estas capacidades estén publicadas ni que la raíz de producción ya sirva el editor unificado. La discrepancia entre el archivo raíz del repositorio y la respuesta del Worker sigue pendiente de resolver.
 
