@@ -55,4 +55,8 @@ test("timeline keyframes can be dragged and restored with undo", async ({ page }
   await page.locator("#history-undo").click();
   const restored = await page.evaluate(() => (window as any).__timeline.export().keys[1].time);
   expect(restored).toBe(before);
+
+  await page.locator('.np-key-marker').nth(1).click();
+  const selected = await page.evaluate(() => (window as any).__timeline.getPlayhead());
+  expect(selected).toBe(before);
 });
