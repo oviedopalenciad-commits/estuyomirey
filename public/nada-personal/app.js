@@ -197,6 +197,7 @@ const MANUAL = {
   brazo_der: [-10, 180, 10, 'Brazo derecho', 'm-arms'], codo_der: [-150, 150, 0, 'Codo derecho', 'm-arms'],
   hombro_izq: [-15, 28, 0, 'Subir hombro izquierdo', 'm-arms'], hombro_der: [-15, 28, 0, 'Subir hombro derecho', 'm-arms'],
   torso: [-15, 15, 0, 'Inclinar el torso', 'm-body'], cabeza: [-22, 22, 0, 'Ladear la cabeza', 'm-body'],
+  parpado: [0, 100, 100, 'Apertura de párpados', 'm-face'],
   pierna_izq: [-55, 55, 0, 'Cadera izquierda', 'm-legs'], rodilla_izq: [-120, 120, 0, 'Rodilla izquierda', 'm-legs'],
   pierna_der: [-55, 55, 0, 'Cadera derecha', 'm-legs'], rodilla_der: [-120, 120, 0, 'Rodilla derecha', 'm-legs']
 };
@@ -498,7 +499,7 @@ function leg(i) {
 function face() {
   const ex = EXPR[S.expr];
   const blink = now > blinkAt && now < blinkAt + .16 ? Math.abs(now - blinkAt - .08) / .08 : 1;
-  const f = { closed: ex.closed, happy: ex.happy, wink: ex.wink, pupil: ex.pupil, open: C.open * blink, lid: C.lid, lx: C.lx, ly: C.ly };
+  const f = { closed: ex.closed, happy: ex.happy, wink: ex.wink, pupil: ex.pupil, open: C.open * blink * ((S.man.parpado === undefined ? 100 : S.man.parpado) / 100), lid: C.lid, lx: C.lx, ly: C.ly };
   g.save(); g.translate(C.hx * .35, 0);
   if (ex.blush) { g.fillStyle = 'rgba(165,30,25,.34)'; for (const x of [163, 253]) { g.beginPath(); g.ellipse(x, 178, 20, 10, 0, 0, 7); g.fill(); for (let k = -9; k <= 9; k += 9) line(g, 2, 'rgba(120,20,20,.55)', [x + k + 3, 173, x + k - 3, 183]); } }
   drawEye(g, 172, -1, f); drawEye(g, 243, 1, f);
