@@ -111,9 +111,9 @@
       });
       const finish=event=>{
         if(draggingKey!==key)return;
+        const moved=suppressMarkerClick;
         draggingKey=null;
-        keys.sort((a,b)=>a.time-b.time);
-        renderTrack();changed();
+        if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
         window.__projectHistory?.end?.();
         event.stopPropagation();
       };
