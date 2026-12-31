@@ -8,6 +8,9 @@
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
+  const springKeys=['torso','cabeza','hombro_izq','hombro_der'];
+  const FIXED_STEP=1/120;
+  let springState={},accumulator=0,lastTick=0;
 
   function capture(){
     const a=api(); if(!a||!a.ready)return null;
@@ -21,6 +24,31 @@
     const a=api();
     for(const k of discreteKeys) if(Object.prototype.hasOwnProperty.call(state,k)) a.S[k]=clone(state[k]);
   }
+  function applyManual(manual,dt){
+    const a=api(),next=clone(manual);
+    if(dt>0){
+      for(const name of springKeys){
+        const target=numeric(next[name])?next[name]:0;
+        const state=springState[name]||(springState[name]={x:target,v:0});
+        const stiffness=name==='cabeza'?135:110;
+        const damping=name==='cabeza'?18:20;
+        state.v+=(target-state.x)*stiffness*dt;
+        state.v*=Math.exp(-damping*dt);
+        state.x+=state.v*dt;
+        const limits=jointLimits[name]||[-100,100];
+        state.x=clamp(state.x,limits[0],limits[1]);
+        next[name]=state.x;
+      }
+    }
+    a.S.man=next;
+    a.refresh&&a.refresh();
+  }
+  function resetSprings(){
+    const current=api().S.man||{};
+    springState={};
+    for(const name of springKeys)springState[name]={x:numeric(current[name])?current[name]:0,v:0};
+    accumulator=0;lastTick=0;
+  }
   function hermite(a,b,prev,next,t,span,prevSpan,nextSpan){
     const m0=prev===null?0:(b-prev)/Math.max(.001,prevSpan+span)*span;
     const m1=next===null?0:(next-a)/Math.max(.001,span+nextSpan)*span;
@@ -28,12 +56,12 @@
     const value=(2*t3-3*t2+1)*a+(t3-2*t2+t)*m0+(-2*t3+3*t2)*b+(t3-t2)*m1;
     return clamp(value,Math.min(a,b),Math.max(a,b));
   }
-  function poseAt(seconds){
+  function poseAt(seconds,dt){
     if(!keys.length)return;
     const a=api();
-    if(keys.length===1||seconds<=keys[0].time){applyDiscrete(keys[0].pose.state);a.S.man=clone(keys[0].pose.manual);a.refresh&&a.refresh();return;}
+    if(keys.length===1||seconds<=keys[0].time){applyDiscrete(keys[0].pose.state);applyManual(keys[0].pose.manual,dt||0);return;}
     const last=keys[keys.length-1];
-    if(seconds>=last.time){applyDiscrete(last.pose.state);a.S.man=clone(last.pose.manual);a.refresh&&a.refresh();return;}
+    if(seconds>=last.time){applyDiscrete(last.pose.state);applyManual(last.pose.manual,dt||0);return;}
     let i=0;while(i<keys.length-1&&keys[i+1].time<seconds)i++;
     const left=keys[i],right=keys[i+1],span=Math.max(.001,right.time-left.time);
     const raw=clamp((seconds-left.time)/span,0,1),t=raw;
@@ -48,7 +76,7 @@
       const limits=jointLimits[name]||[-100000,100000];
       manual[name]=clamp(hermite(av,bv,pv,nv,t,span,prev?left.time-prev.time:span,next?next.time-right.time:span),limits[0],limits[1]);
     }
-    a.S.man=manual;a.refresh&&a.refresh();
+    applyManual(manual,dt||0);
   }
   function renderTrack(){
     if(!track)return;track.textContent='';
@@ -90,8 +118,18 @@
     if(api()&&api().S)api().S.auto=previousAuto;
   }
   function tick(now){
-    if(!playing)return;const value=startTime+(now-startedAt)/1000;setPlayhead(value,true);
-    if(value>=duration){setPlayhead(duration,true);stop();return;}
+    if(!playing)return;
+    const value=startTime+(now-startedAt)/1000;
+    const delta=lastTick?clamp((now-lastTick)/1000,0,.05):0;
+    lastTick=now;accumulator+=delta;
+    setPlayhead(value,false);
+    while(accumulator>=FIXED_STEP){
+      poseAt(Math.min(value,duration),FIXED_STEP);
+      accumulator-=FIXED_STEP;
+    }
+    if(value>=duration){
+      setPlayhead(duration,false);poseAt(duration,0);stop();return;
+    }
     raf=requestAnimationFrame(tick);
   }
   function note(message){const el=document.querySelector('#note');if(el)el.textContent=message;}
@@ -99,7 +137,7 @@
     if(!keys.length){note('Añade al menos una clave para reproducir la línea de tiempo.');return;}
     if(playing){stop();return;}
     document.querySelector('#stop')&&document.querySelector('#stop').click();
-    previousAuto=api().S.auto;api().S.auto=false;playing=true;
+    previousAuto=api().S.auto;api().S.auto=false;resetSprings();playing=true;
     startTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
     raf=requestAnimationFrame(tick);
   }
