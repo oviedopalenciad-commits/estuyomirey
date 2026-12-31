@@ -205,21 +205,24 @@
     const source = activeScene();
     const number = workspace.scenes.length + 1;
     const scene = {id:makeId(),name:(source.name || 'Escena') + ' · copia',project:safeCopy(source.project)};
-    if(window.__sceneAssets?.duplicateScene) await window.__sceneAssets.duplicateScene(source.id,scene.id);
+    const note=document.querySelector('#note');if(note)note.textContent='Duplicando escena y sus recursos…';
+    try { if(window.__sceneAssets?.duplicateScene) await window.__sceneAssets.duplicateScene(source.id,scene.id); }
+    catch(error){if(note)note.textContent='No se pudo duplicar la escena: '+(error.message||error);return;}
     workspace.scenes.push(scene);
     workspace.activeSceneId = scene.id;
     clearHistory();
     applyProject(scene.project);
     renderScenes();
     saveLocal();
-    const note = document.querySelector('#note');
-    if (note) note.textContent = 'Escena duplicada con sus poses, guion y claves.';
+    if (note) note.textContent = 'Escena duplicada con sus poses, guion, claves y recursos.';
   };
-  const deleteScene = () => {
+  const deleteScene = async () => {
     if (!workspace || workspace.scenes.length <= 1) return;
     const index = workspace.scenes.findIndex(scene => scene.id === workspace.activeSceneId);
     const removed = workspace.scenes[index];
-    window.dispatchEvent(new CustomEvent('np-scene-delete',{detail:{sceneId:removed.id}}));
+    const note=document.querySelector('#note');
+    try { if(window.__sceneAssets?.deleteScene) await window.__sceneAssets.deleteScene(removed.id); }
+    catch(error){if(note)note.textContent='La escena se eliminará, pero no se pudieron limpiar todos sus medios: '+(error.message||error);}
     workspace.scenes.splice(index, 1);
     const next = workspace.scenes[Math.min(index, workspace.scenes.length - 1)];
     workspace.activeSceneId = next.id;
