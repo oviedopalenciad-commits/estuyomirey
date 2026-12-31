@@ -141,6 +141,22 @@
     startTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
     raf=requestAnimationFrame(tick);
   }
+  function insertClip(clip,at){
+    if(!clip||!Array.isArray(clip.keys)||!clip.keys.length)return false;
+    const start=clamp(numeric(at)?at:playhead,0,duration);
+    const clipDuration=clamp(numeric(clip.duration)?clip.duration:Math.max(...clip.keys.map(k=>k.time||0)),.25,120);
+    const inserted=clip.keys.filter(k=>numeric(k.time)&&k.pose&&k.pose.state&&k.pose.manual)
+      .map((k,index)=>({id:'motion-'+Date.now()+'-'+index,time:Number((start+k.time).toFixed(3)),pose:clone(k.pose)}));
+    if(!inserted.length)return false;
+    const before=keys.filter(k=>k.time<start);
+    const after=keys.filter(k=>k.time>=start).map(k=>({...k,time:Number((k.time+clipDuration).toFixed(3))}));
+    keys=[...before,...inserted,...after].sort((a,b)=>a.time-b.time);
+    const end= Math.max(start+clipDuration+1,...after.map(k=>k.time+1),duration);
+    duration=clamp(end,2,120);
+    if(durationInput)durationInput.value=String(duration);
+    setPlayhead(start,true);renderTrack();changed();
+    return true;
+  }
   function exportData(){return {version:1,duration:duration,keys:clone(keys)};}
   function importData(data){
     if(!data||data.version!==1||!Array.isArray(data.keys))return;
@@ -167,6 +183,6 @@
     durationInput.addEventListener('change',()=>{duration=clamp(Number(durationInput.value)||12,2,120);durationInput.value=String(duration);setPlayhead(playhead,false);changed();});
     renderTrack();
   }
-  window.__timeline={export:exportData,import:importData,addKey:addKey,stop:stop};
+  window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,getPlayhead:()=>playhead,stop:stop};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI,{once:true});else buildUI();
 })();
