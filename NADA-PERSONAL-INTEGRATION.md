@@ -24,7 +24,7 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores, o superponerla en un canal seleccionado.
 - Se conservan los recursos visuales, los controles de expresión/gestos, la voz, el audio y la grabación audiovisual que ya tenía el editor base.
 
-**Verificación automatizada anterior:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. La suite ampliada detectó y permitió corregir problemas reales de sintaxis, inicialización de escala vertical del rig, sincronización de duplicación y aserciones de estado. La ejecución del HEAD actual está en curso; no se marca como aprobada hasta conocer su resultado.
+**Verificación automatizada del HEAD `e7f45c8`:** compilación aprobada y 22/22 pruebas E2E Chromium aprobadas. La suite cubre escenas, import/export de medios, audio WAV decodificado, piezas personalizadas, duplicación/restauración, undo/redo, IK de brazos/cabeza/torso/piernas, composición por canales, parpadeo, seguimiento, timeline/easing y un smoke test de renderizado del canvas. Esto no sustituye la revisión visual manual.
 
 ## Trabajo pendiente antes de considerar completa la integración
 
