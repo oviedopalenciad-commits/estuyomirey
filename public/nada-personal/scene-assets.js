@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const DB='nada-personal-assets',STORE='media',MAX=12*1024*1024,MAX_AUDIO=50*1024*1024,MAX_PART_TOTAL=50*1024*1024,MAX_WORKSPACE_TOTAL=100*1024*1024,state={showBackground:true,showCharacter:true,showForeground:true,opacity:1,fit:'cover'};
-let db=null,images={background:null,foreground:null},urls=[],activeScene='scene-1';
+let db=null,images={background:null,foreground:null},urls=[],activeScene='scene-1',activation=0;
 const scoped=key=>activeScene+':'+key;
 const $=s=>document.querySelector(s),status=t=>{const e=$('#np-assets-status');if(e)e.textContent=t;};
 function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window)){reject(Error('IndexedDB no está disponible.'));return;}const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE);};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
