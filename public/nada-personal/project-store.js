@@ -30,7 +30,8 @@
     script: document.querySelector('#script')?.value || '',
     spokenText: document.querySelector('#text')?.value || '',
     speed: Number(document.querySelector('#speed')?.value || 1),
-    canvasFormat: document.querySelector('#format')?.value || '1280x720'
+    canvasFormat: document.querySelector('#format')?.value || '1280x720',
+    timeline: window.__timeline?.export?.() || null
   });
   const apply = project => {
     if (!project || project.format !== 'nada-personal-project' || project.version !== VERSION) {
@@ -53,6 +54,7 @@
       document.querySelector('#stage').classList.toggle('tall', h > w);
     }
     if (api.S.auto !== undefined) document.querySelector('#auto').checked = !!api.S.auto;
+    if (project.timeline && window.__timeline?.import) window.__timeline.import(project.timeline);
   };
   const download = (name, content, type) => {
     const blob = new Blob([content], {type});
