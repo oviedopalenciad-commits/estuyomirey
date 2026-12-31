@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  window.__motionLibrary = {loaded:true,mounted:false,attempts:0,last:null,count:0};
   const STORAGE = 'nada-personal.motion-library.v1';
   let motions = [];
   let panel = null;
@@ -77,10 +78,11 @@
     note('Movimiento eliminado de la biblioteca.');
   };
   const mount = () => {
+    window.__motionLibrary.attempts++;
     const timeline = document.querySelector('#np-timeline');
     const host = document.querySelector('#p-guion');
     const anchor = timeline || host?.querySelector('#script');
-    if (!anchor || !host || panel) return false;
+    if (!anchor || !host || panel) { window.__motionLibrary.last={timeline:Boolean(timeline),host:Boolean(host),anchor:Boolean(anchor),panel:Boolean(panel)}; return false; }
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE) || '[]');
       if (Array.isArray(saved)) motions = saved.filter(item => item && typeof item.id === 'string' && typeof item.name === 'string' && Array.isArray(item.keys));
@@ -92,7 +94,7 @@
     style.textContent = '#np-motion-library{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}#np-motion-library h2{margin:0 0 5px}#np-motion-library p{font-size:13px;color:var(--muted)}#np-motion-library .motion-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}#np-motion-library label{font-size:12px;color:var(--muted)}#np-motion-library input,#np-motion-library select{min-width:130px;max-width:240px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg)}#np-motion-library button{font:inherit;font-size:12px;padding:7px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg)}#np-motion-library button:disabled{opacity:.45;cursor:not-allowed}';
     panel.prepend(style);
     anchor.insertAdjacentElement('afterend',panel);
-    window.__motionLibrary = { get mounted(){return Boolean(document.querySelector('#np-motion-library'));}, get count(){return motions.length;} };
+    window.__motionLibrary.mounted=true;window.__motionLibrary.count=motions.length;
     panel.querySelector('#motion-save').addEventListener('click',saveCurrent);
     panel.querySelector('#motion-insert').addEventListener('click',insertSelected);
     panel.querySelector('#motion-delete').addEventListener('click',deleteSelected);
