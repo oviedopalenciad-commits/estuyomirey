@@ -139,13 +139,13 @@
     const key={id:existing>=0?keys[existing].id:'k-'+Date.now()+'-'+keys.length,time:Number(playhead.toFixed(3)),pose,easing:existing>=0?(keys[existing].easing||'easeInOut'):'easeInOut'};
     if(existing>=0)keys[existing]=key;else keys.push(key);
     keys.sort((a,b)=>a.time-b.time);duration=Math.max(duration,playhead+1);
-    if(durationInput)durationInput.value=String(duration);renderTrack();changed();
+    if(durationInput)durationInput.value=String(duration);setPlayhead(playhead,false);changed();
   }
   function removeKey(){
     if(!keys.length)return;let nearest=0;
     for(let i=1;i<keys.length;i++)if(Math.abs(keys[i].time-playhead)<Math.abs(keys[nearest].time-playhead))nearest=i;
     if(Math.abs(keys[nearest].time-playhead)>.35)return;
-    keys.splice(nearest,1);renderTrack();changed();
+    keys.splice(nearest,1);setPlayhead(playhead,false);changed();
   }
   function stop(){
     playing=false;if(raf)cancelAnimationFrame(raf);raf=0;
