@@ -204,7 +204,7 @@
     if(time<=list[0].time)return clone(list[0].pose);
     if(time>=list[list.length-1].time)return clone(list[list.length-1].pose);
     let i=0;while(i<list.length-1&&list[i+1].time<time)i++;
-    const left=list[i],right=list[i+1],span=Math.max(.001,right.time-left.time),t=clamp((time-left.time)/span,0,1);
+    const left=list[i],right=list[i+1],span=Math.max(.001,right.time-left.time),raw=clamp((time-left.time)/span,0,1),easing=right.easing||'easeInOut',t=easing==='easeIn'?raw*raw:easing==='easeOut'?1-(1-raw)*(1-raw):easing==='easeInOut'?raw*raw*(3-2*raw):raw;
     const state=clone(t<.5?left.pose.state:right.pose.state),manual={},names=new Set([...Object.keys(left.pose.manual||{}),...Object.keys(right.pose.manual||{})]);
     for(const name of names){const a=numeric(left.pose.manual?.[name])?left.pose.manual[name]:0,b=numeric(right.pose.manual?.[name])?right.pose.manual[name]:0;manual[name]=a+(b-a)*t;}
     return {state,manual};
@@ -229,7 +229,7 @@
           }
         }
       }
-      return {id:'mix-'+Date.now()+'-'+index,time:Number(time.toFixed(3)),pose,easing:'easeInOut'};
+      const original=base.find(k=>Math.abs(k.time-time)<.001);return {id:'mix-'+Date.now()+'-'+index,time:Number(time.toFixed(3)),pose,easing:original?.easing||'easeInOut'};
     });
     keys=merged;duration=clamp(Math.max(duration,start+clipEnd+1),2,120);
     if(durationInput)durationInput.value=String(duration);
