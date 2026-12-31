@@ -48,11 +48,14 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   }));
   expect(copiedAudio).toBe(true);
 
+  await page.evaluate(()=>{const a=(window as any).__anim;a.run("mover pierna_izq 20",true);a.run("mover parpado 30",true);});
   await page.locator("#scene-duplicate").click();
   await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
   const duplicateScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(duplicateScene).not.toBe(firstScene);
   await expect(page.locator("#np-layer-character")).not.toBeChecked();
+  expect(await page.evaluate(() => (window as any).__anim.S.man.pierna_izq)).toBe(20);
+  expect(await page.evaluate(() => (window as any).__anim.S.man.parpado)).toBe(30);
   const duplicateHasBackground = await page.evaluate(async (id) => new Promise((resolve, reject) => {
     const request=indexedDB.open("nada-personal-assets",1);
     request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":background");get.onsuccess=()=>resolve(Boolean(get.result));get.onerror=()=>reject(get.error);};
@@ -79,6 +82,8 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   }, secondScene);
   expect(secondHasBackground).toBe(false);
   await page.locator("#scene-select").selectOption(firstScene);
+  expect(await page.evaluate(() => (window as any).__anim.S.man.pierna_izq)).toBe(20);
+  expect(await page.evaluate(() => (window as any).__anim.S.man.parpado)).toBe(30);
   await expect.poll(() => page.evaluate(() => (window as any).__anim.customPartsCount())).toBe(1);
   await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
 });
