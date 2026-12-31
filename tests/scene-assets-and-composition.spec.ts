@@ -22,11 +22,15 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     });
   }, firstScene);
   expect(firstKey).toBe(true);
+  await page.locator("#files").setInputFiles({ name: "boca_A.png", mimeType: "image/png", buffer: png });
+  await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":parts");get.onsuccess=()=>resolve(Array.isArray(get.result)&&get.result.length===1);};}), firstScene);
   await page.locator("#np-layer-character").uncheck();
   await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":settings");get.onsuccess=()=>resolve(get.result?.showCharacter===false);};}), firstScene);
   const exported = await page.evaluate(async (id) => (window as any).__sceneAssets.exportWorkspace([id]), firstScene);
   expect(exported[firstScene].background).toMatch(/^data:image\/png;base64,/);
   expect(exported[firstScene].settings.showCharacter).toBe(false);
+  expect(exported[firstScene].parts).toHaveLength(1);
+  expect(exported[firstScene].parts[0].name).toBe("boca_A.png");
   await page.evaluate(async (assets) => (window as any).__sceneAssets.importWorkspace(assets,["copied-scene"]), { "copied-scene": exported[firstScene] });
   const copiedAsset = await page.evaluate(async () => new Promise((resolve, reject) => {
     const request=indexedDB.open("nada-personal-assets",1);
