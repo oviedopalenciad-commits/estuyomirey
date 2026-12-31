@@ -34,8 +34,9 @@ test("head and torso handles update manual articulation without changing charact
     const body=(x:number,y:number)=>{const r=C.lean*Math.PI/180,dx=(x-208)*C.sx,dy=(y-600)*C.sy;return [208+C.bx+dx*Math.cos(r)-dy*Math.sin(r),600+C.by+(C.hop||0)+dx*Math.sin(r)+dy*Math.cos(r)];};
     const pivot=body(208+C.hx,255+C.hy),start=body(208+C.hx+38,255+C.hy),angle=15*Math.PI/180,target=[pivot[0]+38*Math.cos(angle),pivot[1]+38*Math.sin(angle)];
     const screen=(p:number[])=>[rect.left+((p[0]-C.cx+S.x)*C.s+canvas.width/2)*rect.width/canvas.width,rect.top+((p[1]-C.cy)*C.s+canvas.height/2)*rect.height/canvas.height];
-    return {start:screen(start),target:screen(target)};
+    return {start:screen(start),target:screen(target),metrics:{rect:{width:rect.width,height:rect.height,left:rect.left,top:rect.top},canvas:{width:canvas.width,height:canvas.height},scale:C.s,cx:C.cx,cy:C.cy}};
   });
+  expect(head.start.every(Number.isFinite), JSON.stringify(head.metrics)).toBe(true);
   await page.mouse.move(head.start[0],head.start[1]);await page.mouse.down();await page.mouse.move(head.target[0],head.target[1],{steps:4});await page.mouse.up();
   const headValue=await page.evaluate(()=>((window as any).__anim.S.man.cabeza));
   expect(headValue).toBeGreaterThan(5);expect(headValue).toBeLessThan(22);
