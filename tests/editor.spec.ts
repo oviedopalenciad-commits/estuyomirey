@@ -26,6 +26,7 @@ test("projects autosave locally and expose import/export controls", async ({ pag
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   await expect(page.locator("#project-export")).toBeVisible();
   await expect(page.locator("#project-import")).toBeVisible();
+  await page.locator('[data-tab="guion"]').click();
   await page.locator("#script").fill("0.0  expresion feliz\n1.0  brazos saludar");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("nada-personal.project.v1"))).toContain("nada-personal-project");
   await page.locator("#project-export").click();
@@ -34,6 +35,7 @@ test("projects autosave locally and expose import/export controls", async ({ pag
 test("the script player and video recording controls are available", async ({ page }) => {
   await page.goto("/nada-personal/index.html");
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
   await expect(page.locator("#play")).toBeVisible();
   await expect(page.locator("#recScript")).toBeVisible();
   await expect(page.locator("#rec")).toBeVisible();
