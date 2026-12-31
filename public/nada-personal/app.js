@@ -593,13 +593,28 @@ async function useFile(name, blob) {
     return 0;
   } catch (e) { return 0; }
 }
+async function ensureJSZip() {
+  if (window.JSZip) return window.JSZip;
+  await new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error('No se pudo cargar el lector ZIP.'));
+    document.head.append(script);
+  });
+  if (!window.JSZip) throw new Error('La biblioteca ZIP no está disponible.');
+  return window.JSZip;
+}
 async function useFiles(list) {
   let n = 0, same = 0;
   const count = r => { if (r === 'same') same++; else n += r; };
   for (const f of list) {
     if (/\.zip$/i.test(f.name)) {
-      if (!window.JSZip) { note('No pude abrir el ZIP. Sube los PNG sueltos.'); continue; }
-      const z = await JSZip.loadAsync(f);
+      let Zip;
+      try { Zip = await ensureJSZip(); }
+      catch (e) { note('No pude abrir el ZIP: ' + e.message + ' Puedes subir los PNG sueltos.'); continue; }
+      const z = await Zip.loadAsync(f);
       for (const e of Object.values(z.files)) if (!e.dir && /\.(png|webp|jpe?g)$/i.test(e.name) && !e.name.includes('__MACOSX')) count(await useFile(e.name, await e.async('blob')));
     } else count(await useFile(f.name, f));
   }
