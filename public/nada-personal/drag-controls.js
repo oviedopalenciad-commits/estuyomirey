@@ -104,10 +104,9 @@
     if (dragging < 0 || (pointerId !== null && event.pointerId !== pointerId)) return;
     const point=pointInCharacter(event);
     if(dragging===0||dragging===1)solve(dragging,point);
-    else if(dragging===2||dragging===3)dragging===2?dragHead(point):dragTorso(point);
-    else if(dragging===4||dragging===5)solveLeg(dragging-4,point);
-    /*
+    else if(dragging===2)dragHead(point);
     else if(dragging===3)dragTorso(point);
+    else if(dragging===4||dragging===5)solveLeg(dragging-4,point);
     event.preventDefault();
   });
   const finish = event => {
