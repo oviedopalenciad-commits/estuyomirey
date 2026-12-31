@@ -25,7 +25,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
 
   await page.locator("#scene-new").click();
   await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
-  await expect(page.locator("#np-assets-status")).toContainText("Medios de esta escena");
+  await expect(page.locator("#np-assets-status")).toContainText("Medios y ajustes de esta escena");
   const secondScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(secondScene).not.toBe(firstScene);
   const secondHasBackground = await page.evaluate(async (id) => {
