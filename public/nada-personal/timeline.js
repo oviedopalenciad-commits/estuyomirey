@@ -68,6 +68,7 @@
     const raw=clamp((seconds-left.time)/span,0,1),easing=right.easing||'easeInOut';
     const t=easing==='easeIn'?raw*raw:easing==='easeOut'?1-(1-raw)*(1-raw):easing==='easeInOut'?raw*raw*(3-2*raw):raw;
     applyDiscrete(raw<.5?left.pose.state:right.pose.state);
+    if(numeric(left.pose.state.x)&&numeric(right.pose.state.x))a.S.x=left.pose.state.x+(right.pose.state.x-left.pose.state.x)*t;
     const prev=keys[i-1]||null,next=keys[i+2]||null;
     const names=new Set([...Object.keys(left.pose.manual),...Object.keys(right.pose.manual)]),manual={};
     for(const name of names){
@@ -206,6 +207,7 @@
     let i=0;while(i<list.length-1&&list[i+1].time<time)i++;
     const left=list[i],right=list[i+1],span=Math.max(.001,right.time-left.time),raw=clamp((time-left.time)/span,0,1),easing=right.easing||'easeInOut',t=easing==='easeIn'?raw*raw:easing==='easeOut'?1-(1-raw)*(1-raw):easing==='easeInOut'?raw*raw*(3-2*raw):raw;
     const state=clone(t<.5?left.pose.state:right.pose.state),manual={},names=new Set([...Object.keys(left.pose.manual||{}),...Object.keys(right.pose.manual||{})]);
+    if(numeric(left.pose.state.x)&&numeric(right.pose.state.x))state.x=left.pose.state.x+(right.pose.state.x-left.pose.state.x)*t;
     for(const name of names){const a=numeric(left.pose.manual?.[name])?left.pose.manual[name]:0,b=numeric(right.pose.manual?.[name])?right.pose.manual[name]:0;manual[name]=a+(b-a)*t;}
     return {state,manual};
   }
