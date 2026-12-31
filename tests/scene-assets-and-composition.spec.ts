@@ -4,7 +4,8 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   await page.goto("/nada-personal/index.html");
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   await page.waitForFunction(() => Boolean((window as any).__sceneAssets));
-  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64");
+  const encoded = await page.evaluate(() => { const canvas=document.createElement("canvas");canvas.width=4;canvas.height=4;const ctx=canvas.getContext("2d")!;ctx.fillStyle="#b45a36";ctx.fillRect(0,0,4,4);return canvas.toDataURL("image/png").split(",")[1]; });
+  const png = Buffer.from(encoded, "base64");
   await page.locator("#np-bg-file").setInputFiles({ name: "fondo.png", mimeType: "image/png", buffer: png });
   await expect(page.locator("#np-assets-status")).toContainText("guardada en IndexedDB");
   const firstScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
@@ -55,6 +56,7 @@ test("saved motion can be composed over selected body channels", async ({ page }
     range.value = "100"; range.dispatchEvent(new Event("input", { bubbles: true }));
     a.run("expresion triste", true); t.addKey();
   });
+  await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.mounted));
   await page.locator("#motion-name").fill("Expresión");
   await page.locator("#motion-save").click();
   await page.locator("#motion-channel").selectOption("face");
