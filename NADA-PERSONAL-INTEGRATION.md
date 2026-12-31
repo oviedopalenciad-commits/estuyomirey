@@ -20,11 +20,11 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - El JSON de espacio de trabajo incorpora exportación/restauración de fondos, superposiciones, audio y piezas de personaje importadas, junto con sus ajustes por escena; los medios se validan antes de importarlos.
 - Audio, piezas de personaje (PNG/WebP/JPEG o ZIP) y capas se restauran al cambiar de escena; la biblioteca de movimientos sigue siendo local al navegador.
 - Composición de movimientos por canales (rostro, tren superior, tren inferior o cuerpo completo), combinando claves y respetando las transiciones originales cuando coinciden.
-- Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma.
+- Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma; acciones de parpadeo y seguimiento con sobrepaso/asentamiento.
 - Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores, o superponerla en un canal seleccionado.
 - Se conservan los recursos visuales, los controles de expresión/gestos, la voz, el audio y la grabación audiovisual que ya tenía el editor base.
 
-**Verificación automatizada anterior:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. Las nuevas pruebas de medios, composición y manipulación de cabeza/torso se añadieron después; la primera ejecución de esas pruebas detectó tres fallos (fixture PNG inválido y dos esperas de montaje de la biblioteca). Se corrigieron las causas aparentes y falta repetir la suite sobre el HEAD actual. No se presenta aún como aprobado.
+**Verificación automatizada anterior:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. La suite ampliada detectó y permitió corregir problemas reales de sintaxis, inicialización de escala vertical del rig, sincronización de duplicación y aserciones de estado. La ejecución del HEAD actual está en curso; no se marca como aprobada hasta conocer su resultado.
 
 ## Trabajo pendiente antes de considerar completa la integración
 
@@ -36,7 +36,7 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 
 ## Publicación: discrepancia verificada
 
-En el repositorio, `index.html` de `main` redirige a `/nada-personal/index.html`. Sin embargo, una consulta nueva al Worker de producción `estuyomirey` sigue devolviendo en la raíz el título y el contenido de la aplicación antigua «Estudio Mirey — Animación 2D». Cloudflare muestra la versión 68 con el 100 % del tráfico asignado.
+En el repositorio, `index.html` de `main` redirige a `/nada-personal/index.html`. Sin embargo, una consulta nueva al Worker de producción `estuyomirey` sigue devolviendo en la raíz el título y el contenido de la aplicación antigua «Estudio Mirey — Animación 2D». Cloudflare muestra la versión 69 con el 100 % del tráfico asignado.
 
 La rama del PR #7 no se ha fusionado ni desplegado. Por tanto, no debe afirmarse que estas capacidades estén publicadas ni que la raíz de producción ya sirva el editor unificado. La discrepancia entre el archivo raíz del repositorio y la respuesta del Worker sigue pendiente de resolver.
 
