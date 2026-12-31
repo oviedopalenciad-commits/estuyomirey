@@ -104,3 +104,29 @@ test("timeline keeps discrete body modes separate from numeric spring controls",
   expect(result.torsoManual).toBeGreaterThan(-12);
   expect(result.torsoManual).toBeLessThan(12);
 });
+
+test("keyframe easing is editable and persists with the project", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await page.locator("#np-add-key").click();
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "200";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.evaluate(() => (window as any).__timeline.addKey());
+  await page.locator("#np-easing").selectOption("easeIn");
+  let timeline = await page.evaluate(() => (window as any).__timeline.export());
+  expect(timeline.keys[1].easing).toBe("easeIn");
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "200";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page.locator("#np-easing")).toHaveValue("easeIn");
+  timeline = await page.evaluate(() => (window as any).__timeline.export());
+  expect(timeline.keys[1].easing).toBe("easeIn");
+});
