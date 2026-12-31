@@ -22,6 +22,8 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     });
   }, firstScene);
   expect(firstKey).toBe(true);
+  await page.locator("#audio").setInputFiles({ name: "voz.mp3", mimeType: "audio/mpeg", buffer: Buffer.from([0,1,2,3,4,5]) });
+  await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":audio");get.onsuccess=()=>resolve(Boolean(get.result));};}), firstScene);
   await page.locator("#files").setInputFiles({ name: "boca_A.png", mimeType: "image/png", buffer: png });
   await page.waitForFunction(async (id) => new Promise(resolve => {const request=indexedDB.open("nada-personal-assets",1);request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":parts");get.onsuccess=()=>resolve(Array.isArray(get.result)&&get.result.length===1);};}), firstScene);
   await page.locator("#np-layer-character").uncheck();
@@ -31,6 +33,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   expect(exported[firstScene].settings.showCharacter).toBe(false);
   expect(exported[firstScene].parts).toHaveLength(1);
   expect(exported[firstScene].parts[0].name).toBe("boca_A.png");
+  expect(exported[firstScene].audio).toMatch(/^data:audio\/mpeg;base64,/);
   await page.evaluate(async (assets) => (window as any).__sceneAssets.importWorkspace(assets,["copied-scene"]), { "copied-scene": exported[firstScene] });
   const copiedAsset = await page.evaluate(async () => new Promise((resolve, reject) => {
     const request=indexedDB.open("nada-personal-assets",1);
@@ -38,6 +41,12 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     request.onerror=()=>reject(request.error);
   }));
   expect(copiedAsset).toBe(true);
+  const copiedAudio = await page.evaluate(async () => new Promise((resolve, reject) => {
+    const request=indexedDB.open("nada-personal-assets",1);
+    request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get("copied-scene:audio");get.onsuccess=()=>resolve(Boolean(get.result));get.onerror=()=>reject(get.error);};
+    request.onerror=()=>reject(request.error);
+  }));
+  expect(copiedAudio).toBe(true);
 
   await page.locator("#scene-duplicate").click();
   const duplicateScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
