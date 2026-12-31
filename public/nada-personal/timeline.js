@@ -8,6 +8,7 @@
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
+  let draggingKey=null,suppressMarkerClick=false;
   const springKeys=['torso','cabeza','hombro_izq','hombro_der'];
   const FIXED_STEP=1/120;
   let springState={},accumulator=0,lastTick=0;
@@ -85,7 +86,45 @@
       marker.style.left=(key.time/Math.max(1,duration)*100)+'%';
       marker.title='Clave '+(index+1)+' · '+key.time.toFixed(2)+' s';
       marker.setAttribute('aria-label',marker.title);marker.textContent='◆';
-      marker.addEventListener('click',()=>setPlayhead(key.time,true));track.append(marker);
+      marker.style.touchAction='none';
+      marker.addEventListener('pointerdown',event=>{
+        draggingKey=key;suppressMarkerClick=false;
+        window.__projectHistory?.begin?.();
+        try{marker.setPointerCapture(event.pointerId);}catch(_){}
+        event.preventDefault();event.stopPropagation();
+      });
+      marker.addEventListener('pointermove',event=>{
+        if(draggingKey!==key)return;
+        const rect=track.getBoundingClientRect(),ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
+        const indexNow=keys.indexOf(key),low=indexNow>0?keys[indexNow-1].time+.02:0;
+        const high=indexNow<keys.length-1?keys[indexNow+1].time-.02:duration;
+        key.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
+        playhead=key.time;
+        if(range)range.value=String(Math.round(playhead*100));
+        if(timeLabel)timeLabel.textContent=playhead.toFixed(2)+' s';
+        marker.style.left=(key.time/Math.max(1,duration)*100)+'%';
+        const cursor=track.querySelector('.np-playhead');
+        if(cursor)cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';
+        poseAt(playhead);
+        suppressMarkerClick=true;
+        event.preventDefault();
+      });
+      const finish=event=>{
+        if(draggingKey!==key)return;
+        draggingKey=null;
+        keys.sort((a,b)=>a.time-b.time);
+        renderTrack();changed();
+        window.__projectHistory?.end?.();
+        event.stopPropagation();
+      };
+      marker.addEventListener('pointerup',finish);
+      marker.addEventListener('pointercancel',finish);
+      marker.addEventListener('lostpointercapture',finish);
+      marker.addEventListener('click',()=>{
+        if(suppressMarkerClick){suppressMarkerClick=false;return;}
+        setPlayhead(key.time,true);
+      });
+      track.append(marker);
     });
     const cursor=document.createElement('span');cursor.className='np-playhead';
     cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';track.append(cursor);
@@ -170,7 +209,7 @@
     if(!panel||!script||document.querySelector('#np-timeline'))return;
     root=document.createElement('section');root.id='np-timeline';
     const style=document.createElement('style');
-    style.textContent='#np-timeline{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}#np-timeline h2{margin:0 0 5px}#np-timeline p{font-size:13px}.np-tl-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.np-tl-toolbar button{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:7px 10px;font:inherit;font-size:13px}.np-tl-toolbar button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.np-tl-time{margin-left:auto;font:12px ui-monospace,monospace;color:var(--muted)}.np-tl-scrub{width:100%;accent-color:var(--accent)}.np-tl-track{height:38px;position:relative;margin:10px 0 4px;border:1px solid var(--line);border-radius:5px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),var(--line) 10%)}.np-key-marker{position:absolute;top:4px;transform:translateX(-50%);border:0;background:transparent;color:var(--accent);font-size:20px;line-height:24px;padding:0 4px;cursor:pointer}.np-playhead{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--fg);pointer-events:none;transform:translateX(-1px)}.np-tl-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.np-tl-duration{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px}.np-tl-duration input{width:58px;padding:4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}';
+    style.textContent='#np-timeline{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}#np-timeline h2{margin:0 0 5px}#np-timeline p{font-size:13px}.np-tl-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.np-tl-toolbar button{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:7px 10px;font:inherit;font-size:13px}.np-tl-toolbar button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.np-tl-time{margin-left:auto;font:12px ui-monospace,monospace;color:var(--muted)}.np-tl-scrub{width:100%;accent-color:var(--accent)}.np-tl-track{height:38px;position:relative;margin:10px 0 4px;border:1px solid var(--line);border-radius:5px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),var(--line) 10%)}.np-key-marker{position:absolute;top:4px;cursor:grab;transform:translateX(-50%);border:0;background:transparent;color:var(--accent);font-size:20px;line-height:24px;padding:0 4px;cursor:pointer}.np-playhead{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--fg);pointer-events:none;transform:translateX(-1px)}.np-tl-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.np-tl-duration{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px}.np-tl-duration input{width:58px;padding:4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}';
     root.innerHTML='<h2>Línea de tiempo · Poses y articulaciones</h2><p>Coloca el personaje en una pose, añade una clave, cambia su posición y añade otra. La interpolación suaviza el movimiento entre ambas sin alterar sus ilustraciones.</p><div class="np-tl-toolbar"><button type="button" class="primary" id="np-add-key">＋ Añadir clave</button><button type="button" id="np-remove-key">− Quitar clave</button><button type="button" id="np-play">▶ Reproducir</button><button type="button" id="np-stop">■ Detener</button><span class="np-tl-time" id="np-time">0.00 s</span></div><input class="np-tl-scrub" id="np-scrub" type="range" min="0" max="1200" step="1" value="0" aria-label="Posición de la línea de tiempo"><div class="np-tl-track" id="np-track" aria-label="Claves de animación"></div><div class="np-tl-meta"><span id="np-key-count">0 claves</span><label class="np-tl-duration">Duración <input id="np-duration" type="number" min="2" max="120" step="1" value="12"> s</label></div>';
     root.prepend(style);script.insertAdjacentElement('afterend',root);
     range=root.querySelector('#np-scrub');timeLabel=root.querySelector('#np-time');track=root.querySelector('#np-track');
