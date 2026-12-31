@@ -1,0 +1,26 @@
+import { test, expect } from "@playwright/test";
+
+test("timeline creates, interpolates and persists character pose keys", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await expect(page.locator("#np-timeline")).toBeVisible();
+
+  await page.locator("#np-add-key").click();
+  await expect(page.locator("#np-key-count")).toHaveText("1 claves");
+
+  await page.evaluate(() => (window as any).__anim.run("mover brazo_izq 80", true));
+  await page.waitForTimeout(300);
+  await page.locator("#np-scrub").fill("300");
+  await page.locator("#np-add-key").click();
+  await expect(page.locator("#np-key-count")).toHaveText("2 claves");
+
+  await page.locator("#np-scrub").fill("150");
+  await expect.poll(() => page.evaluate(() => (window as any).__anim.S.man.brazo_izq)).toBeGreaterThan(10);
+  await expect.poll(() => page.evaluate(() => (window as any).__anim.S.man.brazo_izq)).toBeLessThan(80);
+
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("nada-personal.project.v1"))).toContain('"timeline"');
+  const timeline = await page.evaluate(() => (window as any).__timeline.export());
+  expect(timeline.version).toBe(1);
+  expect(timeline.keys).toHaveLength(2);
+});
