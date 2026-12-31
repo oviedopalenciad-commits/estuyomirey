@@ -191,7 +191,6 @@
     const number = workspace.scenes.length + 1;
     const scene = {id:makeId(),name:'Escena ' + String(number).padStart(2,'0'),project:safeCopy(defaultProject)};
     workspace.scenes.push(scene);
-    window.dispatchEvent(new CustomEvent('np-scene-duplicate',{detail:{sourceId:source.id,targetId:scene.id}}));
     workspace.activeSceneId = scene.id;
     clearHistory();
     applyProject(scene.project);
@@ -207,6 +206,7 @@
     const number = workspace.scenes.length + 1;
     const scene = {id:makeId(),name:(source.name || 'Escena') + ' · copia',project:safeCopy(source.project)};
     workspace.scenes.push(scene);
+    window.dispatchEvent(new CustomEvent('np-scene-duplicate',{detail:{sourceId:source.id,targetId:scene.id}}));
     workspace.activeSceneId = scene.id;
     clearHistory();
     applyProject(scene.project);
