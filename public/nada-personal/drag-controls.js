@@ -18,6 +18,26 @@
       (y - canvas.height / 2) / a.C.s + a.C.cy
     ];
   };
+  const bodyPoint = (x,y) => {
+    const a=api(),C=a.C,lean=C.lean*Math.PI/180,dx=(x-208)*C.sx,dy=(y-600)*C.sy;
+    return [208+C.bx+dx*Math.cos(lean)-dy*Math.sin(lean),600+C.by+(C.hop||0)+dx*Math.sin(lean)+dy*Math.cos(lean)];
+  };
+  const headHandle = () => {
+    const a=api(),C=a.C,hr=C.hr*Math.PI/180;
+    return bodyPoint(208+C.hx+38*Math.cos(hr),255+C.hy+38*Math.sin(hr));
+  };
+  const torsoHandle = () => bodyPoint(260,520);
+  const dragHead = point => {
+    const a=api(),C=a.C,pivot=bodyPoint(208+C.hx,255+C.hy);
+    const angle=Math.atan2(point[1]-pivot[1],point[0]-pivot[0])*180/Math.PI;
+    const expr=a.EXPR[a.S.expr]?.head||0,head=a.HEADS?.[a.S.head]?.hr||0;
+    a.run('mover cabeza '+clamp(angle-expr-head,-22,22).toFixed(2),true);
+  };
+  const dragTorso = point => {
+    const a=api(),pivot=bodyPoint(208,600),angle=Math.atan2(point[1]-pivot[1],point[0]-pivot[0])*180/Math.PI;
+    const baseline=Math.atan2(-80,52)*180/Math.PI,base=a.TORSOS?.[a.S.torso]?.lean||0;
+    a.run('mover torso '+clamp(angle-baseline-base,-15,15).toFixed(2),true);
+  };
   const solve = (index, target) => {
     const a = api(), geo = a.armGeo(index), d = geo.d;
     const l1 = distance(d.S, d.E), l2 = distance(d.E, d.W);
@@ -51,7 +71,11 @@
     const a = api();
     if (!a?.ready || a.S.view !== 'frente' || a.S.pose || /_a_la_/.test(a.S.legs || '')) return;
     const point = pointInCharacter(event);
-    const candidates = [a.armGeo(0), a.armGeo(1)].map((geo, index) => ({index, distance:distance(point, geo.w)})).sort((x,y)=>x.distance-y.distance);
+    const candidates = [
+      ...[a.armGeo(0),a.armGeo(1)].map((geo,index)=>({index,distance:distance(point,geo.w)})),
+      ...(!a.HEADS?.[a.S.head]?.f?[{index:2,distance:distance(point,headHandle())}]:[]),
+      ...(!a.TORSOS?.[a.S.torso]?.f?[{index:3,distance:distance(point,torsoHandle())}]:[])
+    ].sort((x,y)=>x.distance-y.distance);
     if (!candidates.length || candidates[0].distance > 58) return;
     dragging = candidates[0].index;
     pointerId = event.pointerId;
@@ -62,7 +86,10 @@
   });
   canvas.addEventListener('pointermove', event => {
     if (dragging < 0 || (pointerId !== null && event.pointerId !== pointerId)) return;
-    solve(dragging, pointInCharacter(event));
+    const point=pointInCharacter(event);
+    if(dragging===0||dragging===1)solve(dragging,point);
+    else if(dragging===2)dragHead(point);
+    else if(dragging===3)dragTorso(point);
     event.preventDefault();
   });
   const finish = event => {
