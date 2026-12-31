@@ -216,7 +216,7 @@
     const base=keys.length?keys.map(k=>({time:k.time,pose:clone(k.pose),easing:k.easing})): [{time:0,pose:capture(),easing:'easeInOut'}];
     const clipEnd=source[source.length-1].time, times=[...new Set([...base.map(k=>k.time),...source.map(k=>start+k.time),start,start+clipEnd])].filter(t=>t>=0&&t<=Math.max(duration,start+clipEnd+1)).sort((a,b)=>a-b);
     const stateGroups={face:['expr'],upper:['arms','handL','handR','sh','torso','head'],lower:['legs','x']};
-    const manualGroups={face:[],upper:['brazo_izq','codo_izq','brazo_der','codo_der','hombro_izq','hombro_der','torso','cabeza'],lower:[]};
+    const manualGroups={face:['parpado'],upper:['brazo_izq','codo_izq','brazo_der','codo_der','hombro_izq','hombro_der','torso','cabeza'],lower:['pierna_izq','rodilla_izq','pierna_der','rodilla_der']};
     const merged=times.map((time,index)=>{
       const pose=sampleSet(base,time)||clone(base[0].pose),local=time-start;
       if(local>=0&&local<=clipEnd){
