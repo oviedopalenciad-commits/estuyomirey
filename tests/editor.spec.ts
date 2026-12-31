@@ -640,6 +640,7 @@ test("Nada Personal legacy workspace is available from Mirey with its character 
   await expect(page.locator("#audio")).toHaveAttribute("accept", "audio/*");
   await expect(page.locator("#voice")).toBeVisible();
   await expect(page.locator("#rec")).toBeVisible();
+  await page.locator('[role="tab"][data-tab="guion"]').click();
   await expect(page.locator("#script")).toBeVisible();
   expect(await page.locator("#g-arms button").count()).toBeGreaterThan(10);
   expect(await page.locator("#g-expr button").count()).toBeGreaterThan(10);
