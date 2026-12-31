@@ -101,7 +101,18 @@
     event.preventDefault();
   });
   canvas.addEventListener('pointermove', event => {
-    if (dragging < 0 || (pointerId !== null && event.pointerId !== pointerId)) return;
+    if (dragging < 0) {
+      const a=api();
+      if(!a?.ready||a.S.view!=='frente'||a.S.pose||/_a_la_/.test(a.S.legs||'')){canvas.style.cursor='default';return;}
+      const point=pointInCharacter(event),distances=[
+        distance(point,a.armGeo(0).w),distance(point,a.armGeo(1).w),
+        ...(!a.HEADS?.[a.S.head]?.f?[distance(point,headHandle())]:[]),
+        ...(!a.TORSOS?.[a.S.torso]?.f?[distance(point,torsoHandle())]:[]),
+        distance(point,a.legGeo(0).foot),distance(point,a.legGeo(1).foot)
+      ];
+      canvas.style.cursor=Math.min(...distances)<=58?'grab':'default';return;
+    }
+    if(pointerId!==null&&event.pointerId!==pointerId)return;
     const point=pointInCharacter(event);
     if(dragging===0||dragging===1)solve(dragging,point);
     else if(dragging===2)dragHead(point);
