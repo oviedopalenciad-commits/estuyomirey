@@ -64,6 +64,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
   const secondScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(secondScene).not.toBe(firstScene);
+  expect(await page.evaluate(() => (window as any).__anim.customPartsCount())).toBe(0);
   const secondHasBackground = await page.evaluate(async (id) => {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open("nada-personal-assets", 1);
@@ -77,6 +78,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   }, secondScene);
   expect(secondHasBackground).toBe(false);
   await page.locator("#scene-select").selectOption(firstScene);
+  await expect.poll(() => page.evaluate(() => (window as any).__anim.customPartsCount())).toBe(1);
   await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
 });
 
