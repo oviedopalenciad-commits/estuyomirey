@@ -51,6 +51,7 @@
     persist();
     render();
     panel.querySelector('#motion-select').value = clip.id;
+    render();
     note('Movimiento guardado en tu biblioteca local.');
   };
   const insertSelected = () => {
