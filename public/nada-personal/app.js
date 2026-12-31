@@ -7,6 +7,8 @@ const nice = s => s.replace(/_/g, ' ');
 
 /* ---------- images ---------- */
 const IMG = { rig: {}, views: {}, hands: {}, poses: {}, mouths: {} };
+const BASE_IMG = { rig:{}, views:{}, hands:{}, poses:{}, mouths:{} };
+const CUSTOM_FILES = new Map();
 let bgImage = null;
 const CUSTOM = {};
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -606,14 +608,19 @@ async function useFile(name, blob) {
       const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-1', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
       if (A.orig.includes(hex)) return 'same';
     }
-    const set = async (obj, key) => { obj[key] = await load(url); return 1; };
+    const set = async (obj, key) => { obj[key] = await load(url); CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); return 1; };
     if (A.rig[base]) { await set(IMG.rig, base); CUSTOM[base] = true; return 1; }
     if (base.startsWith('mano_') && A.hands[base.slice(5)]) return await set(IMG.hands, base.slice(5));
     if (base.startsWith('boca_') && MOUTH_NAMES.some(m => m.toLowerCase() === base.slice(5))) { await set(IMG.mouths, base.slice(5)); return 1; }
     if (base.startsWith('vista_') && A.views[base.slice(6)]) return await set(IMG.views, base.slice(6));
-    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; return 1; }
+    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); return 1; }
     return 0;
   } catch (e) { return 0; }
+}
+function resetCustomFiles(){
+  for(const key of Object.keys(CUSTOM))delete CUSTOM[key];
+  for(const group of Object.keys(BASE_IMG))Object.assign(IMG[group],BASE_IMG[group]);
+  CUSTOM_FILES.clear();bgImage=null;
 }
 async function ensureJSZip() {
   if (window.JSZip) return window.JSZip;
@@ -707,6 +714,7 @@ function init() {
   const jobs = [];
   for (const k of ['rig', 'views', 'hands', 'poses']) for (const n in A[k]) jobs.push(load(A[k][n].src).then(i => { IMG[k][n] = i; }));
   await Promise.all(jobs);
+  for(const group of Object.keys(BASE_IMG))Object.assign(BASE_IMG[group],IMG[group]);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, useFiles, resetCustomFiles, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
