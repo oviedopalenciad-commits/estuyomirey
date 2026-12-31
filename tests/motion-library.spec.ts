@@ -31,4 +31,10 @@ test("saved motion clips can be inserted into the current timeline", async ({ pa
   const times = timeline.keys.map((key: any) => key.time);
   expect(new Set(times).size).toBe(4);
   expect(timeline.duration).toBeGreaterThan(4);
+
+  await page.reload();
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await expect(page.locator("#motion-select option")).toHaveCount(1);
+  await expect(page.locator("#motion-select")).toContainText("Saludo corto");
 });
