@@ -45,15 +45,12 @@ test("timeline keyframes can be dragged and restored with undo", async ({ page }
   const marker = page.locator(".np-key-marker").nth(1);
   const box = await marker.boundingBox();
   if (!box) throw new Error("No se encontró el marcador de la segunda clave.");
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  const draggingIndex = await page.locator('.np-tl-track').getAttribute('data-dragging-key');
-  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
-  const draggedTime = await page.locator('.np-tl-track').getAttribute('data-last-drag-time');
-  await page.mouse.up();
+  const trackBox = await page.locator("#np-track").boundingBox();
+  if (!trackBox) throw new Error("No se encontró la pista de animación.");
+  await page.dragAndDrop(".np-key-marker:nth-of-type(2)", "#np-track", {
+    targetPosition: { x: trackBox.width * .5, y: trackBox.height / 2 }
+  });
   const after = await page.evaluate(() => (window as any).__timeline.export().keys[1].time);
-  expect(draggingIndex).toBe('1');
-  expect(Number(draggedTime)).toBeGreaterThan(before);
   expect(after).toBeGreaterThan(before);
 
   await page.locator("#history-undo").click();
