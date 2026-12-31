@@ -22,6 +22,28 @@ test("custom background and foreground media persist per scene in IndexedDB", as
     });
   }, firstScene);
   expect(firstKey).toBe(true);
+  await page.locator("#np-layer-character").uncheck();
+  const exported = await page.evaluate(async (id) => (window as any).__sceneAssets.exportWorkspace([id]), firstScene);
+  expect(exported[firstScene].background).toMatch(/^data:image\/png;base64,/);
+  expect(exported[firstScene].settings.showCharacter).toBe(false);
+  await page.evaluate(async (assets) => (window as any).__sceneAssets.importWorkspace(assets), { "copied-scene": exported[firstScene] });
+  const copiedAsset = await page.evaluate(async () => new Promise((resolve, reject) => {
+    const request=indexedDB.open("nada-personal-assets",1);
+    request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get("copied-scene:background");get.onsuccess=()=>resolve(Boolean(get.result));get.onerror=()=>reject(get.error);};
+    request.onerror=()=>reject(request.error);
+  }));
+  expect(copiedAsset).toBe(true);
+
+  await page.locator("#scene-duplicate").click();
+  const duplicateScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
+  expect(duplicateScene).not.toBe(firstScene);
+  await expect(page.locator("#np-layer-character")).not.toBeChecked();
+  const duplicateHasBackground = await page.evaluate(async (id) => new Promise((resolve, reject) => {
+    const request=indexedDB.open("nada-personal-assets",1);
+    request.onsuccess=()=>{const get=request.result.transaction("media").objectStore("media").get(id+":background");get.onsuccess=()=>resolve(Boolean(get.result));get.onerror=()=>reject(get.error);};
+    request.onerror=()=>reject(request.error);
+  }), duplicateScene);
+  expect(duplicateHasBackground).toBe(true);
 
   await page.locator("#scene-new").click();
   await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
