@@ -120,11 +120,12 @@
   function tick(now){
     if(!playing)return;
     const value=startTime+(now-startedAt)/1000;
-    const delta=lastTick?clamp((now-lastTick)/1000,0,.05):0;
+    const delta=lastTick?clamp((now-lastTick)/1000,0,.25):0;
     lastTick=now;accumulator+=delta;
     setPlayhead(value,false);
     while(accumulator>=FIXED_STEP){
-      poseAt(Math.min(value,duration),FIXED_STEP);
+      startTime=Math.min(startTime+FIXED_STEP,duration);
+      poseAt(startTime,FIXED_STEP);
       accumulator-=FIXED_STEP;
     }
     if(value>=duration){
