@@ -220,9 +220,9 @@
     if (!workspace || workspace.scenes.length <= 1) return;
     const index = workspace.scenes.findIndex(scene => scene.id === workspace.activeSceneId);
     const removed = workspace.scenes[index];
-    const note=document.querySelector('#note');
+    const note=document.querySelector('#note');let cleanupError='';
     try { if(window.__sceneAssets?.deleteScene) await window.__sceneAssets.deleteScene(removed.id); }
-    catch(error){if(note)note.textContent='La escena se eliminará, pero no se pudieron limpiar todos sus medios: '+(error.message||error);}
+    catch(error){cleanupError='La escena se eliminó, pero no se pudieron limpiar todos sus medios: '+(error.message||error);}
     workspace.scenes.splice(index, 1);
     const next = workspace.scenes[Math.min(index, workspace.scenes.length - 1)];
     workspace.activeSceneId = next.id;
@@ -230,7 +230,7 @@
     applyProject(next.project);
     renderScenes();
     saveLocal();
-    if (note) note.textContent = 'Escena eliminada.';
+    if (note) note.textContent = cleanupError || 'Escena eliminada.';
   };
   window.__projectHistory = { begin: beginHistory, end: endHistory };
   const mount = () => {
