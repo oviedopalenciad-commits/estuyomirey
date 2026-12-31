@@ -24,3 +24,35 @@ test("timeline creates, interpolates and persists character pose keys", async ({
   expect(timeline.version).toBe(1);
   expect(timeline.keys).toHaveLength(2);
 });
+
+test("timeline keyframes can be dragged and restored with undo", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await page.evaluate(() => {
+    (window as any).__anim.run("mover brazo_izq 30", true);
+    (window as any).__timeline.addKey();
+  });
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "200";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.evaluate(() => {
+    (window as any).__anim.run("mover brazo_izq 80", true);
+    (window as any).__timeline.addKey();
+  });
+  const before = await page.evaluate(() => (window as any).__timeline.export().keys[1].time);
+  const marker = page.locator(".np-key-marker").nth(1);
+  const box = await marker.boundingBox();
+  if (!box) throw new Error("No se encontró el marcador de la segunda clave.");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const after = await page.evaluate(() => (window as any).__timeline.export().keys[1].time);
+  expect(after).toBeGreaterThan(before);
+
+  await page.locator("#history-undo").click();
+  const restored = await page.evaluate(() => (window as any).__timeline.export().keys[1].time);
+  expect(restored).toBe(before);
+});
