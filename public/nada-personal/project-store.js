@@ -301,9 +301,14 @@
 
     const save = document.createElement('button');
     save.type = 'button'; save.id = 'project-export'; save.textContent = 'Guardar espacio de trabajo';
-    save.addEventListener('click', () => {
+    save.addEventListener('click', async () => {
       saveLocal();
-      download('nada-personal-espacio-de-trabajo.json', JSON.stringify(workspaceSnapshot(), null, 2), 'application/json');
+      try {
+        const snapshot=workspaceSnapshot();
+        if(window.__sceneAssets?.exportWorkspace)snapshot.sceneAssets=await window.__sceneAssets.exportWorkspace(workspace.scenes.map(scene=>scene.id));
+        download('nada-personal-espacio-de-trabajo.json',JSON.stringify(snapshot,null,2),'application/json');
+        const note=document.querySelector('#note');if(note)note.textContent='Espacio de trabajo exportado con sus medios y capas.';
+      } catch(error) { const note=document.querySelector('#note');if(note)note.textContent='No se pudo exportar los medios: '+(error.message||error); }
     });
     const open = document.createElement('button');
     open.type = 'button'; open.id = 'project-import'; open.textContent = 'Abrir espacio de trabajo';
@@ -314,7 +319,7 @@
       if (!file) return;
       try {
         const imported = JSON.parse(await file.text());
-        if (imported?.format === WORKSPACE_FORMAT) applyWorkspace(imported);
+        if (imported?.format === WORKSPACE_FORMAT) { applyWorkspace(imported); if(imported.sceneAssets&&window.__sceneAssets?.importWorkspace) await window.__sceneAssets.importWorkspace(imported.sceneAssets); }
         else if (imported?.format === 'nada-personal-project' && imported.version === VERSION) {
           const id = makeId();
           workspace = {format:WORKSPACE_FORMAT,version:VERSION,activeSceneId:id,scenes:[{id,name:'Escena importada',project:imported}]};
