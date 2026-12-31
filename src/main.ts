@@ -718,7 +718,7 @@ function draw() {
   }
   ctx.restore();ctx.restore();
   // Contextual handles for arms, legs, torso and head.
-  const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180,body=upperOrigin();
+  const torsoRad=pose.torso*Math.PI/180,headRad=(pose.torso+pose.head)*Math.PI/180;
   const torsoHandle={x:body.x+45*Math.cos(torsoRad)+80*Math.sin(torsoRad),y:body.y+45*Math.sin(torsoRad)-80*Math.cos(torsoRad)};
   const headCenter={x:body.x+210*Math.sin(torsoRad),y:body.y-210*Math.cos(torsoRad)};
   const headHandle={x:headCenter.x+34*Math.cos(headRad),y:headCenter.y+34*Math.sin(headRad)};
