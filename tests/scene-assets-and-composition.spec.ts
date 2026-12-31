@@ -1,0 +1,66 @@
+import { test, expect } from "@playwright/test";
+
+test("custom background and foreground media persist per scene in IndexedDB", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.waitForFunction(() => Boolean((window as any).__sceneAssets));
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lWQAAAAASUVORK5CYII=", "base64");
+  await page.locator("#np-bg-file").setInputFiles({ name: "fondo.png", mimeType: "image/png", buffer: png });
+  await expect(page.locator("#np-assets-status")).toContainText("guardada en IndexedDB");
+  const firstScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
+  const firstKey = await page.evaluate(async (id) => {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("nada-personal-assets", 1);
+      request.onsuccess = () => {
+        const tx = request.result.transaction("media");
+        const get = tx.objectStore("media").get(id + ":background");
+        get.onsuccess = () => resolve(Boolean(get.result));
+        get.onerror = () => reject(get.error);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }, firstScene);
+  expect(firstKey).toBe(true);
+
+  await page.locator("#scene-new").click();
+  await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
+  await expect(page.locator("#np-assets-status")).toContainText("Medios de esta escena");
+  const secondScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
+  expect(secondScene).not.toBe(firstScene);
+  const secondHasBackground = await page.evaluate(async (id) => {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("nada-personal-assets", 1);
+      request.onsuccess = () => {
+        const get = request.result.transaction("media").objectStore("media").get(id + ":background");
+        get.onsuccess = () => resolve(Boolean(get.result));
+        get.onerror = () => reject(get.error);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  }, secondScene);
+  expect(secondHasBackground).toBe(false);
+  await page.locator("#scene-select").selectOption(firstScene);
+  await expect(page.locator("#np-assets-status")).toContainText("Medios de esta escena");
+});
+
+test("saved motion can be composed over selected body channels", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+  await page.evaluate(() => {
+    const a = (window as any).__anim, t = (window as any).__timeline;
+    a.run("expresion sorprendido", true);
+    t.addKey();
+    const range = document.querySelector<HTMLInputElement>("#np-scrub")!;
+    range.value = "100"; range.dispatchEvent(new Event("input", { bubbles: true }));
+    a.run("expresion triste", true); t.addKey();
+  });
+  await page.locator("#motion-name").fill("Expresión");
+  await page.locator("#motion-save").click();
+  await page.locator("#motion-channel").selectOption("face");
+  await page.locator("#motion-compose").click();
+  const result = await page.evaluate(() => (window as any).__timeline.export());
+  expect(result.keys.length).toBeGreaterThanOrEqual(2);
+  expect(result.keys.some((key: any) => key.pose.state.expr === "sorprendido")).toBe(true);
+  expect(result.keys.some((key: any) => key.pose.state.expr === "triste")).toBe(true);
+});
