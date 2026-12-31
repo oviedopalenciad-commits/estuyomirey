@@ -628,3 +628,21 @@ test("weight transfer shifts the upper-body rig and persists through keyframes",
   await expect(page.locator("#weightShift")).toHaveValue("18");
   await expect(page.locator("#out-weightShift")).toHaveText("18 px");
 });
+
+
+test("Nada Personal legacy workspace is available from Mirey with its character assets, action banks, voice and audio tools", async ({ page }) => {
+  await page.goto("/nada-personal/");
+  await expect(page).toHaveTitle(/Animador Nada Personal/);
+  await expect(page.locator(".return-mirey")).toHaveAttribute("href", "/");
+  await expect(page.locator("#stage")).toBeVisible();
+  await expect(page.locator("#loading")).toBeHidden();
+  await expect(page.locator("#say")).toBeVisible();
+  await expect(page.locator("#audio")).toHaveAttribute("accept", "audio/*");
+  await expect(page.locator("#voice")).toBeVisible();
+  await expect(page.locator("#rec")).toBeVisible();
+  await expect(page.locator("#script")).toBeVisible();
+  await expect(page.locator("#g-arms button")).toHaveCountGreaterThan(10);
+  await expect(page.locator("#g-expr button")).toHaveCountGreaterThan(10);
+  const ready = await page.evaluate(() => (window as any).__anim?.ready === true);
+  expect(ready).toBeTruthy();
+});
