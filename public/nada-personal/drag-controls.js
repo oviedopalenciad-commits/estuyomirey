@@ -129,5 +129,6 @@
   };
   canvas.addEventListener('pointerup', finish);
   canvas.addEventListener('pointercancel', finish);
+  canvas.addEventListener('pointerleave',()=>{if(dragging<0)canvas.style.cursor='default';});
   canvas.addEventListener('lostpointercapture', finish);
 })();
