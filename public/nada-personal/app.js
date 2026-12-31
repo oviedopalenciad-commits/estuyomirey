@@ -9,6 +9,7 @@ const nice = s => s.replace(/_/g, ' ');
 const IMG = { rig: {}, views: {}, hands: {}, poses: {}, mouths: {} };
 const BASE_IMG = { rig:{}, views:{}, hands:{}, poses:{}, mouths:{} };
 const CUSTOM_FILES = new Map();
+const CUSTOM_URLS = new Set();
 let bgImage = null;
 const CUSTOM = {};
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -609,19 +610,19 @@ async function useFile(name, blob) {
       const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-1', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
       if (A.orig.includes(hex)) { URL.revokeObjectURL(url); return 'same'; }
     }
-    const set = async (obj, key) => { CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); obj[key] = await load(url); return 1; };
+    const set = async (obj, key) => { CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); CUSTOM_URLS.add(url); obj[key] = await load(url); return 1; };
     if (A.rig[base]) { await set(IMG.rig, base); CUSTOM[base] = true; return 1; }
     if (base.startsWith('mano_') && A.hands[base.slice(5)]) return await set(IMG.hands, base.slice(5));
     if (base.startsWith('boca_') && MOUTH_NAMES.some(m => m.toLowerCase() === base.slice(5))) { await set(IMG.mouths, base.slice(5)); return 1; }
     if (base.startsWith('vista_') && A.views[base.slice(6)]) return await set(IMG.views, base.slice(6));
-    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); return 1; }
+    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); CUSTOM_URLS.add(url); return 1; }
     URL.revokeObjectURL(url); return 0;
   } catch (e) { URL.revokeObjectURL(url); return 0; }
 }
 function resetCustomFiles(){
   for(const key of Object.keys(CUSTOM))delete CUSTOM[key];
   for(const group of Object.keys(BASE_IMG))Object.assign(IMG[group],BASE_IMG[group]);
-  CUSTOM_FILES.clear();bgImage=null;
+  CUSTOM_FILES.clear();for(const url of CUSTOM_URLS)URL.revokeObjectURL(url);CUSTOM_URLS.clear();bgImage=null;
 }
 async function ensureJSZip() {
   if (window.JSZip) return window.JSZip;
