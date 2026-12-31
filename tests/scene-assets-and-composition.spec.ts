@@ -61,7 +61,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
 
   await page.locator("#scene-new").click();
   await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
-  await expect(page.locator("#np-assets-status")).toContainText("Medios y ajustes de esta escena");
+  await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
   const secondScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(secondScene).not.toBe(firstScene);
   const secondHasBackground = await page.evaluate(async (id) => {
@@ -77,7 +77,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   }, secondScene);
   expect(secondHasBackground).toBe(false);
   await page.locator("#scene-select").selectOption(firstScene);
-  await expect(page.locator("#np-assets-status")).toContainText("Medios y ajustes de esta escena");
+  await expect(page.locator("#np-assets-status")).toContainText("Medios, audio y ajustes de esta escena");
 });
 
 test("saved motion can be composed over selected body channels", async ({ page }) => {
