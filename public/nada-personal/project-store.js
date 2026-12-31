@@ -23,7 +23,10 @@
       if (!Object.prototype.hasOwnProperty.call(source, key) || key === '__proto__') continue;
       const current = target[key], incoming = source[key];
       if (key === 'man' && current && typeof current === 'object' && incoming && typeof incoming === 'object') {
-        for (const joint of MANUAL_JOINTS) if (Number.isFinite(incoming[joint])) current[joint] = incoming[joint];
+        for (const joint of MANUAL_JOINTS) {
+          if (Number.isFinite(incoming[joint])) current[joint] = incoming[joint];
+          else delete current[joint];
+        }
       } else if (current === null && (incoming === null || ['string', 'number', 'boolean'].includes(typeof incoming))) target[key] = incoming;
       else if (typeof current === 'number' && Number.isFinite(incoming)) target[key] = incoming;
       else if (typeof current === 'string' && typeof incoming === 'string') target[key] = incoming;
