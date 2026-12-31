@@ -61,3 +61,46 @@ test("timeline keyframes can be dragged and restored with undo", async ({ page }
   const selected = await page.evaluate(() => (window as any).__timeline.getPlayhead());
   expect(selected).toBe(before);
 });
+
+test("timeline keeps discrete body modes separate from numeric spring controls", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator('[data-tab="guion"]').click();
+
+  await page.evaluate(() => {
+    const a = (window as any).__anim;
+    a.run("torso inclinar_izquierda", true);
+    a.run("cabeza negar", true);
+    a.run("mover torso -12", true);
+    a.run("mover cabeza 18", true);
+  });
+  await page.locator("#np-add-key").click();
+
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "300";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.evaluate(() => {
+    const a = (window as any).__anim;
+    a.run("torso inclinar_derecha", true);
+    a.run("cabeza asentir", true);
+    a.run("mover torso 12", true);
+    a.run("mover cabeza -18", true);
+  });
+  await page.locator("#np-add-key").click();
+
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "150";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const result = await page.evaluate(() => {
+    const s = (window as any).__anim.S;
+    return { torsoMode: s.torso, headMode: s.head, torsoManual: s.man.torso, headManual: s.man.cabeza };
+  });
+  expect(["inclinar_izquierda", "inclinar_derecha"]).toContain(result.torsoMode);
+  expect(["negar", "asentir"]).toContain(result.headMode);
+  expect(typeof result.torsoManual).toBe("number");
+  expect(typeof result.headManual).toBe("number");
+  expect(result.torsoManual).toBeGreaterThan(-12);
+  expect(result.torsoManual).toBeLessThan(12);
+});
