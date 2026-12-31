@@ -86,7 +86,16 @@
       marker.style.left=(key.time/Math.max(1,duration)*100)+'%';
       marker.title='Clave '+(index+1)+' · '+key.time.toFixed(2)+' s';
       marker.setAttribute('aria-label',marker.title);marker.textContent='◆';
-      marker.style.touchAction='none';
+      marker.style.touchAction='none';marker.draggable=true;
+      marker.addEventListener('dragstart',event=>{
+        draggingKey=key;suppressMarkerClick=false;
+        window.__projectHistory?.begin?.();
+        event.dataTransfer?.setData('text/plain',key.id);
+        if(event.dataTransfer)event.dataTransfer.effectAllowed='move';
+      });
+      marker.addEventListener('dragend',()=>{
+        if(draggingKey===key){draggingKey=null;window.__projectHistory?.end?.();}
+      });
       marker.addEventListener('click',()=>{
         if(suppressMarkerClick){suppressMarkerClick=false;return;}
         setPlayhead(key.time,true);
@@ -100,41 +109,22 @@
   function bindTrackPointer(){
     if(!track||track.dataset.dragBound)return;
     track.dataset.dragBound='true';
-    track.addEventListener('pointerdown',event=>{
-      const marker=event.target instanceof Element?event.target.closest('.np-key-marker'):null;
-      if(!marker)return;
-      const index=Array.from(track.querySelectorAll('.np-key-marker')).indexOf(marker);
-      if(index<0||!keys[index])return;
-      draggingKey=keys[index];track.dataset.draggingKey=String(index);suppressMarkerClick=false;
-      window.__projectHistory?.begin?.();
-      event.preventDefault();
-    },true);
-    document.addEventListener('pointermove',event=>{
+    track.addEventListener('dragover',event=>{
+      if(draggingKey){event.preventDefault();if(event.dataTransfer)event.dataTransfer.dropEffect='move';}
+    });
+    track.addEventListener('drop',event=>{
       if(!draggingKey)return;
-      const rect=track.getBoundingClientRect(),ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
-      const index=keys.indexOf(draggingKey),low=index>0?keys[index-1].time+.02:0;
+      event.preventDefault();
+      const key=draggingKey,rect=track.getBoundingClientRect();
+      const ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
+      const index=keys.indexOf(key),low=index>0?keys[index-1].time+.02:0;
       const high=index<keys.length-1?keys[index+1].time-.02:duration;
-      draggingKey.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
-      playhead=draggingKey.time;
-      if(range)range.value=String(Math.round(playhead*100));
-      if(timeLabel)timeLabel.textContent=playhead.toFixed(2)+' s';
-      const marker=Array.from(track.querySelectorAll('.np-key-marker'))[index];
-      if(marker)marker.style.left=(draggingKey.time/Math.max(1,duration)*100)+'%';
-      const cursor=track.querySelector('.np-playhead');
-      if(cursor)cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';
-      poseAt(playhead);track.dataset.lastDragTime=String(draggingKey.time);
-      suppressMarkerClick=true;
-      event.preventDefault();
-    },true);
-    const finish=event=>{
-      if(!draggingKey)return;
-      const moved=suppressMarkerClick;
-      draggingKey=null;delete track.dataset.draggingKey;
-      if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
+      key.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
+      draggingKey=null;suppressMarkerClick=true;
+      keys.sort((a,b)=>a.time-b.time);
+      setPlayhead(key.time,true);changed();
       window.__projectHistory?.end?.();
-    };
-    document.addEventListener('pointerup',finish,true);
-    document.addEventListener('pointercancel',finish,true);
+    });
   }
   function setPlayhead(value,apply){
     playhead=clamp(Number(value)||0,0,duration);
