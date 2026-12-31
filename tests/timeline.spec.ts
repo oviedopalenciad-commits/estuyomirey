@@ -40,16 +40,16 @@ test("timeline keeps discrete body modes separate from numeric spring controls",
   });
   await page.locator("#np-add-key").click();
 
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
+    el.value = "300";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   await page.evaluate(() => {
     const a = (window as any).__anim;
     a.run("torso inclinar_derecha", true);
     a.run("cabeza asentir", true);
     a.run("mover torso 12", true);
     a.run("mover cabeza -18", true);
-  });
-  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => {
-    el.value = "300";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await page.locator("#np-add-key").click();
 
