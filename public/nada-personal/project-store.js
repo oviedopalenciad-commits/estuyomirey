@@ -235,7 +235,8 @@
         const imported = JSON.parse(await file.text());
         if (imported?.format === WORKSPACE_FORMAT) applyWorkspace(imported);
         else if (imported?.format === 'nada-personal-project' && imported.version === VERSION) {
-          workspace = {format:WORKSPACE_FORMAT,version:VERSION,activeSceneId:makeId(),scenes:[{id:makeId(),name:'Escena importada',project:imported}]};
+          const id = makeId();
+          workspace = {format:WORKSPACE_FORMAT,version:VERSION,activeSceneId:id,scenes:[{id,name:'Escena importada',project:imported}]};
           applyProject(imported);
           renderScenes();
         } else throw new Error('El archivo no es un espacio de trabajo compatible.');
