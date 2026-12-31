@@ -28,10 +28,9 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 
 ## Trabajo pendiente antes de considerar completa la integración
 
-- Revisar visualmente el arrastre y la simulación con el personaje en movimiento, manteniendo intactos sus assets, proporciones y trazos.
-- Añadir manipulación directa de piernas mediante IK. La articulación de cabeza y torso ya está implementada; el rig original de Mirey tenía más grados de libertad que el rig gráfico Claude.
-- Migrar otras capacidades de timeline/canales que no se cubren con la composición actual.
-- La persistencia IndexedDB y el JSON de workspace cubren fondos, superposiciones, audio y piezas de personaje personalizadas. Falta revisar la restauración visual de estos recursos al alternar muchas escenas.
+- Revisar visualmente la IK de brazos, piernas, cabeza y torso en distintas poses, manteniendo intactos los assets, proporciones, paleta y trazos.
+- Revisar la composición por canales y las acciones de parpadeo/seguimiento en secuencias largas.
+- Comprobar visualmente la restauración de fondos, superposiciones, audio y piezas personalizadas al alternar varias escenas.
 - Completar la revisión del flujo de proyecto y de los recursos antes de retirar el editor antiguo.
 
 ## Publicación: discrepancia verificada
