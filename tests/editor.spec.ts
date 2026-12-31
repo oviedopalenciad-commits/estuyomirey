@@ -631,7 +631,7 @@ test("weight transfer shifts the upper-body rig and persists through keyframes",
 
 
 test("Nada Personal legacy workspace is available from Mirey with its character assets, action banks, voice and audio tools", async ({ page }) => {
-  await page.goto("/nada-personal/");
+  await page.goto("/nada-personal/index.html");
   await expect(page).toHaveTitle(/Animador Nada Personal/);
   await expect(page.locator(".return-mirey")).toHaveAttribute("href", "/");
   await expect(page.locator("#stage")).toBeVisible();

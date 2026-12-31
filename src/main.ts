@@ -25,7 +25,7 @@ root.innerHTML = `
   <header class="topbar">
     <div class="brand"><div class="brand-mark">M</div><div><strong>ESTUDIO MIREY</strong><small>ANIMATION WORKSPACE</small></div></div>
     <div class="project-name"><input id="project-name" aria-label="Nombre del proyecto" value="Mi primera escena"><span id="save-state">Guardado local</span></div>
-    <div class="top-actions"><button id="undo" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" title="Rehacer (Ctrl+Y)">↷</button><button id="import">Importar</button><button id="export">Proyecto JSON</button><button id="render-video" class="primary">Exportar vídeo</button><a class="legacy-launch" href="/nada-personal/" target="_blank" rel="noopener">Animador Nada Personal ↗</a><input id="file" type="file" accept=".json,application/json" hidden></div>
+    <div class="top-actions"><button id="undo" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" title="Rehacer (Ctrl+Y)">↷</button><button id="import">Importar</button><button id="export">Proyecto JSON</button><button id="render-video" class="primary">Exportar vídeo</button><a class="legacy-launch" href="/nada-personal/index.html" target="_blank" rel="noopener">Animador Nada Personal ↗</a><input id="file" type="file" accept=".json,application/json" hidden></div>
   </header>
   <main class="workspace">
     <aside class="left-panel">
