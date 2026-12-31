@@ -230,7 +230,6 @@
     applyProject(next.project);
     renderScenes();
     saveLocal();
-    const note = document.querySelector('#note');
     if (note) note.textContent = 'Escena eliminada.';
   };
   window.__projectHistory = { begin: beginHistory, end: endHistory };
