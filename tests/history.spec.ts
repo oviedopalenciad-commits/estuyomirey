@@ -52,3 +52,20 @@ test("undo and redo restore manual articulation values", async ({ page }) => {
   await page.locator("#history-redo").click();
   await expect.poll(() => page.evaluate(() => (window as any).__anim.S.man.torso)).toBe(11);
 });
+
+test("workspace JSON export can be restored through the import control", async ({ page }) => {
+  await page.goto("/nada-personal/index.html");
+  await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
+  await page.locator("#scene-new").click();
+  const exported = await page.evaluate(() => localStorage.getItem("nada-personal.project.v1"));
+  expect(exported).toBeTruthy();
+
+  await page.locator("#scene-new").click();
+  await expect(page.locator("#scene-select option")).toHaveCount(3);
+  await page.locator("#project-file").setInputFiles({
+    name: "workspace.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(exported as string)
+  });
+  await expect(page.locator("#scene-select option")).toHaveCount(2);
+});
