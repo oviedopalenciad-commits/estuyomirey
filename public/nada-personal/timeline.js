@@ -8,7 +8,7 @@
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
-  let draggingKey=null,suppressMarkerClick=false;
+  let draggingKey=null;
   const springKeys=['torso','cabeza','hombro_izq','hombro_der'];
   const FIXED_STEP=1/120;
   let springState={},accumulator=0,lastTick=0;
@@ -88,7 +88,7 @@
       marker.setAttribute('aria-label',marker.title);marker.textContent='◆';
       marker.style.touchAction='none';marker.draggable=true;
       marker.addEventListener('dragstart',event=>{
-        draggingKey=key;suppressMarkerClick=false;
+        draggingKey=key;
         window.__projectHistory?.begin?.();
         event.dataTransfer?.setData('text/plain',key.id);
         if(event.dataTransfer)event.dataTransfer.effectAllowed='move';
@@ -96,10 +96,7 @@
       marker.addEventListener('dragend',()=>{
         if(draggingKey===key){draggingKey=null;window.__projectHistory?.end?.();}
       });
-      marker.addEventListener('click',()=>{
-        if(suppressMarkerClick){suppressMarkerClick=false;return;}
-        setPlayhead(key.time,true);
-      });
+      marker.addEventListener('click',()=>setPlayhead(key.time,true));
       track.append(marker);
     });
     const cursor=document.createElement('span');cursor.className='np-playhead';
@@ -120,7 +117,7 @@
       const index=keys.indexOf(key),low=index>0?keys[index-1].time+.02:0;
       const high=index<keys.length-1?keys[index+1].time-.02:duration;
       key.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
-      draggingKey=null;suppressMarkerClick=true;
+      draggingKey=null;
       keys.sort((a,b)=>a.time-b.time);
       setPlayhead(key.time,true);changed();
       window.__projectHistory?.end?.();
