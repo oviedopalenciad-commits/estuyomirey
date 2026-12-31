@@ -49,6 +49,7 @@ test("custom background and foreground media persist per scene in IndexedDB", as
   expect(copiedAudio).toBe(true);
 
   await page.locator("#scene-duplicate").click();
+  await page.waitForFunction((id) => (window as any).__projectWorkspace.activeSceneId !== id, firstScene);
   const duplicateScene = await page.evaluate(() => (window as any).__projectWorkspace.activeSceneId);
   expect(duplicateScene).not.toBe(firstScene);
   await expect(page.locator("#np-layer-character")).not.toBeChecked();
