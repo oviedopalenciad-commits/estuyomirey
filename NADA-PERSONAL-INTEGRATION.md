@@ -14,9 +14,10 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Guardado local automático, importación/exportación del espacio de trabajo y compatibilidad con proyectos individuales anteriores.
 - Historial de deshacer/rehacer por escena, incluidos Ctrl/Cmd+Z y Ctrl/Cmd+Y.
 - Arrastre de muñecas con cinemática inversa de dos segmentos para ajustar hombro y codo.
-- Manipulación directa de cabeza y torso con límites angulares; no cambia ni redibuja los assets del personaje.
+- Manipulación directa de cabeza, torso, caderas, rodillas y pies mediante arrastre con límites articulares e IK; no cambia ni redibuja los assets del personaje.
 - Capas de personaje, fondo personalizado y superposición frontal; importación PNG/JPEG/WebP, ajuste cubrir/contener y opacidad de la capa frontal.
-- Almacenamiento de medios y ajustes por escena en IndexedDB; duplicar una escena copia sus medios y eliminarla limpia sus entradas.
+- Almacenamiento de medios y ajustes por escena en IndexedDB; duplicar una escena copia sus medios y ajustes, y eliminarla limpia sus entradas.
+- El JSON de espacio de trabajo incorpora exportación/restauración de fondos, superposiciones y ajustes de capa por escena; los medios se validan antes de importarlos.
 - Composición de movimientos por canales (rostro, tren superior, tren inferior o cuerpo completo), combinando claves y respetando las transiciones originales cuando coinciden.
 - Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma.
 - Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores, o superponerla en un canal seleccionado.
@@ -29,7 +30,7 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Revisar visualmente el arrastre y la simulación con el personaje en movimiento, manteniendo intactos sus assets, proporciones y trazos.
 - Añadir manipulación directa de piernas mediante IK. La articulación de cabeza y torso ya está implementada; el rig original de Mirey tenía más grados de libertad que el rig gráfico Claude.
 - Migrar otras capacidades de timeline/canales que no se cubren con la composición actual.
-- La persistencia IndexedDB cubre los fondos y superposiciones importados. El audio subido y las piezas de personaje personalizadas todavía no se conservan tras recargar; tampoco se incluyen todavía en el JSON exportado del espacio de trabajo.
+- La persistencia IndexedDB y el JSON de workspace cubren fondos y superposiciones. El audio subido y las piezas de personaje personalizadas todavía no se conservan tras recargar ni se incluyen en el JSON exportado.
 - Completar la revisión del flujo de proyecto y de los recursos antes de retirar el editor antiguo.
 
 ## Publicación: discrepancia verificada
