@@ -514,6 +514,7 @@ function background(W, H, s, cy) {
 function draw() {
   const W = cv.width, H = cv.height;
   g.setTransform(1, 0, 0, 1, 0, 0); background(W, H, C.s, C.cy);
+  window.__sceneAssets?.drawBackground?.(g, W, H);
   g.translate(W / 2, H / 2); g.scale(C.s, C.s); g.translate(-C.cx, -C.cy);
   g.translate(S.x, 0);
   const moving = /_a_la_/.test(S.legs);
@@ -526,10 +527,13 @@ function draw() {
     bob = -Math.abs(Math.sin((now - legsAt) * (run ? 14 : 8))) * (run ? 30 : 12);
   }
   if (oneShot && oneShot.name === 'giro_completo') { const seq = Object.keys(VIEWS); view = VIEWS[seq[Math.floor((now - oneShot.at) / ONESHOTS.giro_completo * 6) % 6]]; pose = null; }
-  if (pose) { const p = A.poses[pose]; still(IMG.poses[pose], p.w * 2.04, p.h * 2.04, flip, bob + Math.sin(now * 2) * 3); }
-  else if (view) { const v = A.views[view[0]]; still(IMG.views[view[0]], v.w, v.h, view[1], bob + Math.sin(now * 2) * 3); }
-  else rig();
+  if (window.__sceneAssets?.characterVisible?.() !== false) {
+    if (pose) { const p = A.poses[pose]; still(IMG.poses[pose], p.w * 2.04, p.h * 2.04, flip, bob + Math.sin(now * 2) * 3); }
+    else if (view) { const v = A.views[view[0]]; still(IMG.views[view[0]], v.w, v.h, view[1], bob + Math.sin(now * 2) * 3); }
+    else rig();
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
+  window.__sceneAssets?.drawForeground?.(g, W, H);
 }
 let last = performance.now();
 function frame(t) { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; now += dt; playScript(); step(dt); draw(); hud(); requestAnimationFrame(frame); }
@@ -686,5 +690,5 @@ function init() {
   for (const k of ['rig', 'views', 'hands', 'poses']) for (const n in A[k]) jobs.push(load(A[k][n].src).then(i => { IMG[k][n] = i; }));
   await Promise.all(jobs);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, ready: true, setNow: v => { now = v; }, refresh: mark };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
