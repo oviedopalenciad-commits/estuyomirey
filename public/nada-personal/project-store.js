@@ -185,6 +185,9 @@
     if (!api?.ready || restoreDone) return false;
     restoreDone = true;
     defaultProject = captureProject();
+    defaultProject.script = '';
+    defaultProject.spokenText = '';
+    defaultProject.timeline = {version:1,duration:12,keys:[]};
     workspace = {format:WORKSPACE_FORMAT,version:VERSION,activeSceneId:'scene-1',scenes:[{id:'scene-1',name:'Escena 01',project:safeCopy(defaultProject)}]};
     try {
       const raw = localStorage.getItem(KEY);
