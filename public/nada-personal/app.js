@@ -638,6 +638,7 @@ async function ensureJSZip() {
   return window.JSZip;
 }
 async function useFiles(list,persist=true) {
+  const targetScene=window.__sceneAssets?.activeSceneId?.();
   let n = 0, same = 0;
   const count = r => { if (r === 'same') same++; else n += r; };
   for (const f of list) {
@@ -649,7 +650,7 @@ async function useFiles(list,persist=true) {
       for (const e of Object.values(z.files)) if (!e.dir && /\.(png|webp|jpe?g)$/i.test(e.name) && !e.name.includes('__MACOSX')) count(await useFile(e.name, await e.async('blob')));
     } else count(await useFile(f.name, f));
   }
-  if(persist)await window.__sceneAssets?.saveCustomFiles?.([...CUSTOM_FILES.values()]);
+  if(persist)await window.__sceneAssets?.saveCustomFiles?.([...CUSTOM_FILES.values()],targetScene);
   note(n ? n + ' piezas reemplazadas. guardadas en esta escena.' : same ? 'Esas piezas ya están cargadas. No necesitas subirlas.' : 'Ningún archivo tenía un nombre que reconozca, por ejemplo boca_A.png o torso.png.');
 }
 
