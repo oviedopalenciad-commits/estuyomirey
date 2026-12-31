@@ -607,16 +607,16 @@ async function useFile(name, blob) {
   try {
     if (window.crypto && crypto.subtle) {
       const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-1', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
-      if (A.orig.includes(hex)) return 'same';
+      if (A.orig.includes(hex)) { URL.revokeObjectURL(url); return 'same'; }
     }
-    const set = async (obj, key) => { obj[key] = await load(url); CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); return 1; };
+    const set = async (obj, key) => { CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); obj[key] = await load(url); return 1; };
     if (A.rig[base]) { await set(IMG.rig, base); CUSTOM[base] = true; return 1; }
     if (base.startsWith('mano_') && A.hands[base.slice(5)]) return await set(IMG.hands, base.slice(5));
     if (base.startsWith('boca_') && MOUTH_NAMES.some(m => m.toLowerCase() === base.slice(5))) { await set(IMG.mouths, base.slice(5)); return 1; }
     if (base.startsWith('vista_') && A.views[base.slice(6)]) return await set(IMG.views, base.slice(6));
     if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); return 1; }
-    return 0;
-  } catch (e) { return 0; }
+    URL.revokeObjectURL(url); return 0;
+  } catch (e) { URL.revokeObjectURL(url); return 0; }
 }
 function resetCustomFiles(){
   for(const key of Object.keys(CUSTOM))delete CUSTOM[key];
@@ -648,7 +648,8 @@ async function useFiles(list) {
       for (const e of Object.values(z.files)) if (!e.dir && /\.(png|webp|jpe?g)$/i.test(e.name) && !e.name.includes('__MACOSX')) count(await useFile(e.name, await e.async('blob')));
     } else count(await useFile(f.name, f));
   }
-  note(n ? n + ' piezas reemplazadas. Se pierden al recargar la página.' : same ? 'Esas piezas ya están cargadas. No necesitas subirlas.' : 'Ningún archivo tenía un nombre que reconozca, por ejemplo boca_A.png o torso.png.');
+  await window.__sceneAssets?.saveCustomFiles?.([...CUSTOM_FILES.values()]);
+  note(n ? n + ' piezas reemplazadas. guardadas en esta escena.' : same ? 'Esas piezas ya están cargadas. No necesitas subirlas.' : 'Ningún archivo tenía un nombre que reconozca, por ejemplo boca_A.png o torso.png.');
 }
 
 /* ---------- controls ---------- */
