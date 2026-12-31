@@ -11,11 +11,11 @@ test("timeline creates, interpolates and persists character pose keys", async ({
 
   await page.evaluate(() => (window as any).__anim.run("mover brazo_izq 80", true));
   await page.waitForTimeout(300);
-  await page.locator("#np-scrub").fill("300");
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => { el.value = "300"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await page.locator("#np-add-key").click();
   await expect(page.locator("#np-key-count")).toHaveText("2 claves");
 
-  await page.locator("#np-scrub").fill("150");
+  await page.locator("#np-scrub").evaluate((el: HTMLInputElement) => { el.value = "150"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   await expect.poll(() => page.evaluate(() => (window as any).__anim.S.man.brazo_izq)).toBeGreaterThan(10);
   await expect.poll(() => page.evaluate(() => (window as any).__anim.S.man.brazo_izq)).toBeLessThan(80);
 
