@@ -199,14 +199,14 @@
     const note = document.querySelector('#note');
     if (note) note.textContent = 'Nueva escena creada. Las demás escenas conservan su contenido.';
   };
-  const duplicateScene = () => {
+  const duplicateScene = async () => {
     if (!workspace || workspace.scenes.length >= MAX_SCENES) return;
     captureActiveScene();
     const source = activeScene();
     const number = workspace.scenes.length + 1;
     const scene = {id:makeId(),name:(source.name || 'Escena') + ' · copia',project:safeCopy(source.project)};
+    if(window.__sceneAssets?.duplicateScene) await window.__sceneAssets.duplicateScene(source.id,scene.id);
     workspace.scenes.push(scene);
-    window.dispatchEvent(new CustomEvent('np-scene-duplicate',{detail:{sourceId:source.id,targetId:scene.id}}));
     workspace.activeSceneId = scene.id;
     clearHistory();
     applyProject(scene.project);
