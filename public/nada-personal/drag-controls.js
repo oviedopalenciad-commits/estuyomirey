@@ -27,6 +27,20 @@
     return bodyPoint(208+C.hx+38*Math.cos(hr),255+C.hy+38*Math.sin(hr));
   };
   const torsoHandle = () => bodyPoint(260,520);
+  const solveLeg = (index,target) => {
+    const a=api(),geo=a.legGeo(index),dx=target[0]-geo.h[0],dy=target[1]-geo.h[1],raw=Math.hypot(dx,dy);
+    const reach=clamp(raw,Math.abs(geo.l1-geo.l2)+.5,geo.l1+geo.l2-.5),base=Math.atan2(dy,dx);
+    const cosine=clamp((geo.l1*geo.l1+reach*reach-geo.l2*geo.l2)/(2*geo.l1*reach),-1,1),offset=Math.acos(cosine);
+    const candidates=[base-offset,base+offset].map(t1=>{
+      const knee=[geo.h[0]+geo.l1*Math.cos(t1),geo.h[1]+geo.l1*Math.sin(t1)];
+      const foot=[geo.h[0]+(dx*reach/Math.max(.001,raw)),geo.h[1]+(dy*reach/Math.max(.001,raw))];
+      const t2=Math.atan2(foot[1]-knee[1],foot[0]-knee[0]);
+      return {t1,t2,score:angleDistance(t1*180/Math.PI,geo.t1*180/Math.PI)+angleDistance(t2*180/Math.PI,geo.t2*180/Math.PI)};
+    }).sort((x,y)=>x.score-y.score)[0];
+    const side=index?'der':'izq',hipDelta=(candidates.t1-geo.baseA)*180/Math.PI,kneeDelta=(candidates.t2-geo.baseB)*180/Math.PI-hipDelta;
+    a.run('mover pierna_'+side+' '+clamp(hipDelta,-55,55).toFixed(2),true);
+    a.run('mover rodilla_'+side+' '+clamp(kneeDelta,-120,120).toFixed(2),true);
+  };
   const dragHead = point => {
     const a=api(),C=a.C,pivot=bodyPoint(208+C.hx,255+C.hy);
     const angle=Math.atan2(point[1]-pivot[1],point[0]-pivot[0])*180/Math.PI;
@@ -74,10 +88,12 @@
     const candidates = [
       ...[a.armGeo(0),a.armGeo(1)].map((geo,index)=>({index,distance:distance(point,geo.w)})),
       ...(!a.HEADS?.[a.S.head]?.f?[{index:2,distance:distance(point,headHandle())}]:[]),
-      ...(!a.TORSOS?.[a.S.torso]?.f?[{index:3,distance:distance(point,torsoHandle())}]:[])
+      ...(!a.TORSOS?.[a.S.torso]?.f?[{index:3,distance:distance(point,torsoHandle())}]:[]),
+      ...[a.legGeo(0),a.legGeo(1)].map((geo,index)=>({index:index+4,distance:distance(point,geo.foot)}))
     ].sort((x,y)=>x.distance-y.distance);
     if (!candidates.length || candidates[0].distance > 58) return;
     dragging = candidates[0].index;
+    if(dragging>=4)a.run('piernas quieto',true);
     pointerId = event.pointerId;
     window.__projectHistory?.begin?.();
     try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
@@ -88,7 +104,9 @@
     if (dragging < 0 || (pointerId !== null && event.pointerId !== pointerId)) return;
     const point=pointInCharacter(event);
     if(dragging===0||dragging===1)solve(dragging,point);
-    else if(dragging===2)dragHead(point);
+    else if(dragging===2||dragging===3)dragging===2?dragHead(point):dragTorso(point);
+    else if(dragging===4||dragging===5)solveLeg(dragging-4,point);
+    /*
     else if(dragging===3)dragTorso(point);
     event.preventDefault();
   });
