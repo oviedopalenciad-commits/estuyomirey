@@ -225,6 +225,7 @@
     const note = document.querySelector('#note');
     if (note) note.textContent = 'Escena eliminada.';
   };
+  window.__projectHistory = { begin: beginHistory, end: endHistory };
   const mount = () => {
     api = window.__anim;
     if (!api?.ready || restoreDone) return false;
