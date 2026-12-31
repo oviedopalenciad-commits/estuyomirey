@@ -6,7 +6,7 @@
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
   const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','x'];
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
-  let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
+  let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,simulationTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
   let draggingKey=null;
   const springKeys=['torso','cabeza','hombro_izq','hombro_der'];
@@ -152,12 +152,19 @@
   function tick(now){
     if(!playing)return;
     const value=startTime+(now-startedAt)/1000;
-    const delta=lastTick?clamp((now-lastTick)/1000,0,.05):0;
+    const delta=lastTick?clamp((now-lastTick)/1000,0,.25):0;
     lastTick=now;accumulator+=delta;
     setPlayhead(value,false);
-    while(accumulator>=FIXED_STEP){
-      poseAt(Math.min(value,duration),FIXED_STEP);
+    const targetTime=Math.min(value,duration);
+    while(accumulator>=FIXED_STEP&&simulationTime<targetTime){
+      simulationTime=Math.min(simulationTime+FIXED_STEP,targetTime);
+      poseAt(simulationTime,FIXED_STEP);
       accumulator-=FIXED_STEP;
+    }
+    if(targetTime-simulationTime>.25){
+      simulationTime=targetTime;
+      poseAt(simulationTime,0);
+      accumulator=0;
     }
     if(value>=duration){
       setPlayhead(duration,false);poseAt(duration,0);stop();return;
@@ -170,7 +177,7 @@
     if(playing){stop();return;}
     document.querySelector('#stop')&&document.querySelector('#stop').click();
     previousAuto=api().S.auto;api().S.auto=false;resetSprings();playing=true;
-    startTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
+    startTime=playhead;simulationTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
     raf=requestAnimationFrame(tick);
   }
   function insertClip(clip,at){
