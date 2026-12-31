@@ -24,8 +24,9 @@ test("workspace scenes preserve independent state and survive reload", async ({ 
   await page.locator("#scene-delete").click();
   await expect(page.locator("#scene-select option")).toHaveCount(2);
 
+  const activeSceneId = await page.locator("#scene-select").inputValue();
   await page.reload();
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   await expect(page.locator("#scene-select option")).toHaveCount(2);
-  await expect(page.locator("#scene-select")).toHaveValue(await page.locator("#scene-select").inputValue());
+  await expect(page.locator("#scene-select")).toHaveValue(activeSceneId);
 });
