@@ -113,7 +113,7 @@ css.textContent = `
 
 /* Nada Personal — interfaz adaptada del prototipo de referencia.
    Se conservan los IDs y la estructura funcional del editor Mirey. */
-css.textContent += \`
+css.textContent += `
 :root{
   color-scheme:light;
   font-family:"Alegreya Sans",Georgia,serif;
@@ -196,7 +196,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .left-tip{display:none}
  .layers-heading{margin-top:12px}
 }
-\`;
+`;
 document.head.append(css);
 
 const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
