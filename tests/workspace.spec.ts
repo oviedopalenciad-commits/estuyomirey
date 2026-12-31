@@ -4,6 +4,7 @@ test("workspace scenes preserve independent state and survive reload", async ({ 
   await page.goto("/nada-personal/index.html");
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   await expect(page.locator("#scene-select")).toBeVisible();
+  await page.locator('[data-tab="guion"]').click();
 
   await page.locator("#script").fill("0.0  brazos reposo");
   await page.evaluate(() => document.querySelector("#script")?.dispatchEvent(new Event("input", { bubbles: true })));
