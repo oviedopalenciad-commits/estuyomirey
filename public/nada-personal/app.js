@@ -7,6 +7,9 @@ const nice = s => s.replace(/_/g, ' ');
 
 /* ---------- images ---------- */
 const IMG = { rig: {}, views: {}, hands: {}, poses: {}, mouths: {} };
+const BASE_IMG = { rig:{}, views:{}, hands:{}, poses:{}, mouths:{} };
+const CUSTOM_FILES = new Map();
+const CUSTOM_URLS = new Set();
 let bgImage = null;
 const CUSTOM = {};
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -166,7 +169,7 @@ function drop(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 2); c.quadraticCu
 /* ---------- state ---------- */
 const BASE = () => ({ view: 'frente', pose: null, expr: 'neutral', arms: 'reposo', handL: 'auto', handR: 'auto', sh: 'normal', torso: 'recto', head: 'recta', legs: 'quieto', man: {} });
 const S = Object.assign(BASE(), { shot: 'entero', bg: 'papel', auto: true, x: 0 });
-const C = { kuL: 1, kfL: 1, kuR: 1, kfR: 1, aL: 99.7, bL: 98.6, aR: 80.3, bR: 81.4, shL: 0, shR: 0, lean: 0, sx: 1, hr: 0, hx: 0, hy: 0, bx: 0, by: 0,
+const C = { kuL: 1, kfL: 1, kuR: 1, kfR: 1, aL: 99.7, bL: 98.6, aR: 80.3, bR: 81.4, shL: 0, shR: 0, lean: 0, sx: 1, sy: 1, hr: 0, hx: 0, hy: 0, bx: 0, by: 0,
   blh: 0, bli: 0, bla: 0, brh: 0, bri: 0, bra: 0, open: 1, lid: 0, lx: 0, ly: 0, liftL: 0, liftR: 0, s: .482, cx: 208, cy: 530 };
 let now = 0, oneShot = null, legsAt = 0, speech = null, mouthNow = 'reposo', letterNow = '';
 let blinkAt = 2.5, glance = [0, 0], glanceAt = 4, autoArm = null, autoAt = 0;
@@ -194,7 +197,10 @@ const MANUAL = {
   brazo_izq: [-10, 180, 10, 'Brazo izquierdo', 'm-arms'], codo_izq: [-150, 150, 0, 'Codo izquierdo', 'm-arms'],
   brazo_der: [-10, 180, 10, 'Brazo derecho', 'm-arms'], codo_der: [-150, 150, 0, 'Codo derecho', 'm-arms'],
   hombro_izq: [-15, 28, 0, 'Subir hombro izquierdo', 'm-arms'], hombro_der: [-15, 28, 0, 'Subir hombro derecho', 'm-arms'],
-  torso: [-15, 15, 0, 'Inclinar el torso', 'm-body'], cabeza: [-22, 22, 0, 'Ladear la cabeza', 'm-body']
+  torso: [-15, 15, 0, 'Inclinar el torso', 'm-body'], cabeza: [-22, 22, 0, 'Ladear la cabeza', 'm-body'],
+  parpado: [0, 100, 100, 'Apertura de párpados', 'm-face'],
+  pierna_izq: [-55, 55, 0, 'Cadera izquierda', 'm-legs'], rodilla_izq: [-120, 120, 0, 'Rodilla izquierda', 'm-legs'],
+  pierna_der: [-55, 55, 0, 'Cadera derecha', 'm-legs'], rodilla_der: [-120, 120, 0, 'Rodilla derecha', 'm-legs']
 };
 
 /* ---------- commands ---------- */
@@ -457,28 +463,44 @@ function armOver(G, i) {
   if (G.def.front) { if (bent(G)) limb(G, true); else { upperArt(G); foreArt(G); } } else if (!bent(G)) foreArt(G);
   hand(G, i);
 }
-function leg(i) {
-  const n = i ? 'der' : 'izq', m = x => i ? 415 - x : x;
-  const H = [m(158), 620], K = [m(134), 850], An = [m(111), 1062];
-  const h = [H[0] + C.bx, H[1] + C.by + C.hop], a = [An[0], An[1] - (i ? C.liftR : C.liftL) + C.hop];
-  if (S.legs === 'paso_lateral') a[0] += C.bx * .7;
-  const l1 = len(H, K), l2 = len(K, An), D = Math.max(Math.abs(l1 - l2) + 1, Math.min(l1 + l2 - .01, len(h, a)));
-  const base = Math.atan2(a[1] - h[1], a[0] - h[0]), bend = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))));
-  const t1 = base + (i ? -1 : 1) * bend, k = [h[0] + l1 * Math.cos(t1), h[1] + l1 * Math.sin(t1)], foot = [h[0] + D * Math.cos(base), h[1] + D * Math.sin(base)];
-  const t2 = Math.atan2(foot[1] - k[1], foot[0] - k[0]);
-  const shoeAt = () => { g.save(); g.translate(foot[0] - An[0], foot[1] - An[1]); part('zapato_' + n); g.restore(); };
-  if (bend > .13 && !CUSTOM['muslo_' + n] && !CUSTOM['pierna_' + n]) {
-    tube([[h, k, 50, 45], [k, along(k, foot, .84), 45, 46]], A.col.pants);
-    line(g, 4, INK, [...along(k, foot, .7), ...along(k, foot, .86)]); shoeAt(); return;
+function legGeometry(i) {
+  const n=i?'der':'izq',m=x=>i?415-x:x;
+  const H=[m(158),620],K=[m(134),850],An=[m(111),1062];
+  const h=[H[0]+C.bx,H[1]+C.by+C.hop],target=[An[0],An[1]-(i?C.liftR:C.liftL)+C.hop];
+  if(S.legs==='paso_lateral')target[0]+=C.bx*.7;
+  const l1=len(H,K),l2=len(K,An),manualHip=S.man['pierna_'+n],manualKnee=S.man['rodilla_'+n];
+  let k,foot,t1,t2,bend,baseA,baseB;
+  if(manualHip!==undefined||manualKnee!==undefined){
+    baseA=Math.atan2(K[1]-h[1],K[0]-h[0]);baseB=Math.atan2(target[1]-K[1],target[0]-K[0]);
+    const hipDelta=rad(manualHip||0),kneeDelta=rad(manualKnee||0);
+    t1=baseA+hipDelta;t2=baseB+hipDelta+kneeDelta;
+    k=[h[0]+l1*Math.cos(t1),h[1]+l1*Math.sin(t1)];
+    foot=[k[0]+l2*Math.cos(t2),k[1]+l2*Math.sin(t2)];bend=Math.abs(t2-t1);
+  }else{
+    const D=Math.max(Math.abs(l1-l2)+1,Math.min(l1+l2-.01,len(h,target)));
+    const base=Math.atan2(target[1]-h[1],target[0]-h[0]);
+    bend=Math.acos(Math.max(-1,Math.min(1,(l1*l1+D*D-l2*l2)/(2*l1*D))));
+    t1=base+(i?-1:1)*bend;k=[h[0]+l1*Math.cos(t1),h[1]+l1*Math.sin(t1)];
+    foot=[h[0]+D*Math.cos(base),h[1]+D*Math.sin(base)];t2=Math.atan2(foot[1]-k[1],foot[0]-k[0]);
+    baseA=Math.atan2(K[1]-h[1],K[0]-h[0]);baseB=Math.atan2(target[1]-K[1],target[0]-K[0]);
   }
-  around(h[0], h[1], H[0], H[1], deg(t1) - ang(H, K), () => part('muslo_' + n));
-  shoeAt();
-  around(k[0], k[1], K[0], K[1], deg(t2) - ang(K, An), () => part('pierna_' + n));
+  return {n,H,K,An,h,k,foot,t1,t2,bend,l1,l2,baseA,baseB};
+}
+function legGeo(i){return legGeometry(i);}
+function leg(i) {
+  const {n,H,K,An,h,k,foot,t1,t2,bend}=legGeometry(i);
+  const shoeAt=()=>{g.save();g.translate(foot[0]-An[0],foot[1]-An[1]);part('zapato_'+n);g.restore();};
+  if(bend>.13&&!CUSTOM['muslo_'+n]&&!CUSTOM['pierna_'+n]){
+    tube([[h,k,50,45],[k,along(k,foot,.84),45,46]],A.col.pants);
+    line(g,4,INK,[...along(k,foot,.7),...along(k,foot,.86)]);shoeAt();return;
+  }
+  around(h[0],h[1],H[0],H[1],deg(t1)-ang(H,K),()=>part('muslo_'+n));
+  shoeAt();around(k[0],k[1],K[0],K[1],deg(t2)-ang(K,An),()=>part('pierna_'+n));
 }
 function face() {
   const ex = EXPR[S.expr];
   const blink = now > blinkAt && now < blinkAt + .16 ? Math.abs(now - blinkAt - .08) / .08 : 1;
-  const f = { closed: ex.closed, happy: ex.happy, wink: ex.wink, pupil: ex.pupil, open: C.open * blink, lid: C.lid, lx: C.lx, ly: C.ly };
+  const f = { closed: ex.closed, happy: ex.happy, wink: ex.wink, pupil: ex.pupil, open: C.open * blink * ((S.man.parpado === undefined ? 100 : S.man.parpado) / 100), lid: C.lid, lx: C.lx, ly: C.ly };
   g.save(); g.translate(C.hx * .35, 0);
   if (ex.blush) { g.fillStyle = 'rgba(165,30,25,.34)'; for (const x of [163, 253]) { g.beginPath(); g.ellipse(x, 178, 20, 10, 0, 0, 7); g.fill(); for (let k = -9; k <= 9; k += 9) line(g, 2, 'rgba(120,20,20,.55)', [x + k + 3, 173, x + k - 3, 183]); } }
   drawEye(g, 172, -1, f); drawEye(g, 243, 1, f);
@@ -514,10 +536,11 @@ function background(W, H, s, cy) {
 function draw() {
   const W = cv.width, H = cv.height;
   g.setTransform(1, 0, 0, 1, 0, 0); background(W, H, C.s, C.cy);
+  window.__sceneAssets?.drawBackground?.(g, W, H);
   g.translate(W / 2, H / 2); g.scale(C.s, C.s); g.translate(-C.cx, -C.cy);
   g.translate(S.x, 0);
-  const moving = /_a_la_/.test(S.legs);
-  if (S.bg !== 'verde') { g.fillStyle = 'rgba(60,25,10,.2)'; g.beginPath(); g.ellipse(208 + (S.view === 'frente' && !S.pose ? C.bx : 0), 1155, 185 * (1 + (C.hop || 0) / 700), 17, 0, 0, 7); g.fill(); }
+  const moving = /_a_la_/.test(S.legs),characterVisible=window.__sceneAssets?.characterVisible?.() !== false;
+  if (characterVisible && S.bg !== 'verde') { g.fillStyle = 'rgba(60,25,10,.2)'; g.beginPath(); g.ellipse(208 + (S.view === 'frente' && !S.pose ? C.bx : 0), 1155, 185 * (1 + (C.hop || 0) / 700), 17, 0, 0, 7); g.fill(); }
   let view = VIEWS[S.view], pose = S.pose, flip = 1, bob = 0;
   if (moving) {
     const run = S.legs.startsWith('correr'); flip = S.legs.endsWith('derecha') ? 1 : -1;
@@ -526,10 +549,13 @@ function draw() {
     bob = -Math.abs(Math.sin((now - legsAt) * (run ? 14 : 8))) * (run ? 30 : 12);
   }
   if (oneShot && oneShot.name === 'giro_completo') { const seq = Object.keys(VIEWS); view = VIEWS[seq[Math.floor((now - oneShot.at) / ONESHOTS.giro_completo * 6) % 6]]; pose = null; }
-  if (pose) { const p = A.poses[pose]; still(IMG.poses[pose], p.w * 2.04, p.h * 2.04, flip, bob + Math.sin(now * 2) * 3); }
-  else if (view) { const v = A.views[view[0]]; still(IMG.views[view[0]], v.w, v.h, view[1], bob + Math.sin(now * 2) * 3); }
-  else rig();
+  if (characterVisible) {
+    if (pose) { const p = A.poses[pose]; still(IMG.poses[pose], p.w * 2.04, p.h * 2.04, flip, bob + Math.sin(now * 2) * 3); }
+    else if (view) { const v = A.views[view[0]]; still(IMG.views[view[0]], v.w, v.h, view[1], bob + Math.sin(now * 2) * 3); }
+    else rig();
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
+  window.__sceneAssets?.drawForeground?.(g, W, H);
 }
 let last = performance.now();
 function frame(t) { const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; now += dt; playScript(); step(dt); draw(); hud(); requestAnimationFrame(frame); }
@@ -582,16 +608,21 @@ async function useFile(name, blob) {
   try {
     if (window.crypto && crypto.subtle) {
       const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-1', await blob.arrayBuffer()))].map(x => x.toString(16).padStart(2, '0')).join('');
-      if (A.orig.includes(hex)) return 'same';
+      if (A.orig.includes(hex)) { URL.revokeObjectURL(url); return 'same'; }
     }
-    const set = async (obj, key) => { obj[key] = await load(url); return 1; };
+    const set = async (obj, key) => { CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); CUSTOM_URLS.add(url); obj[key] = await load(url); return 1; };
     if (A.rig[base]) { await set(IMG.rig, base); CUSTOM[base] = true; return 1; }
     if (base.startsWith('mano_') && A.hands[base.slice(5)]) return await set(IMG.hands, base.slice(5));
     if (base.startsWith('boca_') && MOUTH_NAMES.some(m => m.toLowerCase() === base.slice(5))) { await set(IMG.mouths, base.slice(5)); return 1; }
     if (base.startsWith('vista_') && A.views[base.slice(6)]) return await set(IMG.views, base.slice(6));
-    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; return 1; }
-    return 0;
-  } catch (e) { return 0; }
+    if (base === 'fondo') { bgImage = await load(url); S.bg = 'imagen'; CUSTOM_FILES.set(base,{name,blob,type:blob.type||'application/octet-stream'}); CUSTOM_URLS.add(url); return 1; }
+    URL.revokeObjectURL(url); return 0;
+  } catch (e) { URL.revokeObjectURL(url); return 0; }
+}
+function resetCustomFiles(){
+  for(const key of Object.keys(CUSTOM))delete CUSTOM[key];
+  for(const group of Object.keys(BASE_IMG))Object.assign(IMG[group],BASE_IMG[group]);
+  CUSTOM_FILES.clear();for(const url of CUSTOM_URLS)URL.revokeObjectURL(url);CUSTOM_URLS.clear();bgImage=null;
 }
 async function ensureJSZip() {
   if (window.JSZip) return window.JSZip;
@@ -606,7 +637,8 @@ async function ensureJSZip() {
   if (!window.JSZip) throw new Error('La biblioteca ZIP no está disponible.');
   return window.JSZip;
 }
-async function useFiles(list) {
+async function useFiles(list,persist=true) {
+  const targetScene=window.__sceneAssets?.activeSceneId?.();
   let n = 0, same = 0;
   const count = r => { if (r === 'same') same++; else n += r; };
   for (const f of list) {
@@ -618,7 +650,8 @@ async function useFiles(list) {
       for (const e of Object.values(z.files)) if (!e.dir && /\.(png|webp|jpe?g)$/i.test(e.name) && !e.name.includes('__MACOSX')) count(await useFile(e.name, await e.async('blob')));
     } else count(await useFile(f.name, f));
   }
-  note(n ? n + ' piezas reemplazadas. Se pierden al recargar la página.' : same ? 'Esas piezas ya están cargadas. No necesitas subirlas.' : 'Ningún archivo tenía un nombre que reconozca, por ejemplo boca_A.png o torso.png.');
+  if(persist)await window.__sceneAssets?.saveCustomFiles?.([...CUSTOM_FILES.values()],targetScene);
+  note(n ? n + ' piezas reemplazadas. guardadas en esta escena.' : same ? 'Esas piezas ya están cargadas. No necesitas subirlas.' : 'Ningún archivo tenía un nombre que reconozca, por ejemplo boca_A.png o torso.png.');
 }
 
 /* ---------- controls ---------- */
@@ -685,6 +718,7 @@ function init() {
   const jobs = [];
   for (const k of ['rig', 'views', 'hands', 'poses']) for (const n in A[k]) jobs.push(load(A[k][n].src).then(i => { IMG[k][n] = i; }));
   await Promise.all(jobs);
+  for(const group of Object.keys(BASE_IMG))Object.assign(BASE_IMG[group],IMG[group]);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, MOUTH_NAMES, LETTERS, EXPR, ARMS, ready: true, setNow: v => { now = v; }, refresh: mark };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, useFiles, resetCustomFiles, customPartsCount: () => CUSTOM_FILES.size, audioDuration: () => audio?.buf?.duration || 0, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
