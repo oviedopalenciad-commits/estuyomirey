@@ -719,5 +719,5 @@ function init() {
   await Promise.all(jobs);
   for(const group of Object.keys(BASE_IMG))Object.assign(BASE_IMG[group],IMG[group]);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, useFiles, resetCustomFiles, customPartsCount: () => CUSTOM_FILES.size, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, useFiles, resetCustomFiles, customPartsCount: () => CUSTOM_FILES.size, audioDuration: () => audio?.buf?.duration || 0, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
