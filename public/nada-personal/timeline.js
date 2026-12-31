@@ -5,7 +5,7 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
   const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','x'];
-  const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22],pierna_izq:[-55,55],rodilla_izq:[-120,120],pierna_der:[-55,55],rodilla_der:[-120,120] };
+  const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22],pierna_izq:[-55,55],rodilla_izq:[-120,120],pierna_der:[-55,55],rodilla_der:[-120,120],parpado:[0,100] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,simulationTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput,easingInput;
   let draggingKey=null;
@@ -235,6 +235,33 @@
     if(durationInput)durationInput.value=String(duration);
     setPlayhead(start,true);changed();return true;
   }
+  function upsertKey(time,pose,easing){
+    const existing=keys.findIndex(key=>Math.abs(key.time-time)<.015),key={id:existing>=0?keys[existing].id:'k-'+Date.now()+'-'+keys.length,time:Number(time.toFixed(3)),pose:clone(pose),easing};
+    if(existing>=0)keys[existing]=key;else keys.push(key);
+  }
+  function addBlink(){
+    const pose=capture();if(!pose)return false;
+    const start=clamp(playhead,0,Math.max(0,duration-.16)),open=clone(pose),closed=clone(pose),openAgain=clone(pose);
+    open.manual.parpado=100;closed.manual.parpado=0;openAgain.manual.parpado=100;
+    upsertKey(start,open,'linear');upsertKey(start+.08,closed,'linear');upsertKey(start+.16,openAgain,'linear');
+    keys.sort((a,b)=>a.time-b.time);setPlayhead(start,true);changed();return true;
+  }
+  function addFollowThrough(){
+    const pose=capture();if(!pose)return false;
+    const previous=keys.filter(key=>key.time<playhead-.001).sort((a,b)=>b.time-a.time)[0];
+    if(!previous)return false;
+    const overshoot=clone(pose);let changedJoint=false;
+    for(const [name,value] of Object.entries(pose.manual||{})){
+      if(name==='parpado'||!numeric(value)||!numeric(previous.pose.manual?.[name]))continue;
+      const delta=value-previous.pose.manual[name];if(Math.abs(delta)<.15)continue;
+      const limits=jointLimits[name]||[-100000,100000];overshoot.manual[name]=clamp(value+delta*.18,limits[0],limits[1]);changedJoint=true;
+    }
+    if(!changedJoint)return false;
+    const start=clamp(playhead,0,119.78),settle=clone(pose);
+    upsertKey(start,pose,'linear');upsertKey(start+.08,overshoot,'easeOut');upsertKey(start+.22,settle,'easeInOut');
+    duration=Math.max(duration,start+.22);if(durationInput)durationInput.value=String(duration);
+    keys.sort((a,b)=>a.time-b.time);setPlayhead(start,true);changed();return true;
+  }
   function exportData(){return {version:1,duration:duration,keys:clone(keys)};}
   function importData(data){
     if(!data||data.version!==1||!Array.isArray(data.keys))return;
@@ -243,25 +270,28 @@
     duration=clamp(numeric(data.duration)?data.duration:Math.max(12,...keys.map(k=>k.time+1)),2,3600);
     if(durationInput)durationInput.value=String(duration);setPlayhead(0,false);changed();
   }
+  function noteAction(ok,success,failure){const el=document.querySelector('#note');if(el)el.textContent=ok?success:failure;}
   function buildUI(){
     const panel=document.querySelector('#p-guion'),script=document.querySelector('#script');
     if(!panel||!script||document.querySelector('#np-timeline'))return;
     root=document.createElement('section');root.id='np-timeline';
     const style=document.createElement('style');
     style.textContent='#np-timeline{margin:18px 0;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--fg)}#np-timeline h2{margin:0 0 5px}#np-timeline p{font-size:13px}.np-tl-toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0}.np-tl-toolbar button{border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);padding:7px 10px;font:inherit;font-size:13px}.np-tl-toolbar button.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.np-tl-easing{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}.np-tl-easing select{padding:5px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}.np-tl-easing select:disabled{opacity:.45}.np-tl-time{margin-left:auto;font:12px ui-monospace,monospace;color:var(--muted)}.np-tl-scrub{width:100%;accent-color:var(--accent)}.np-tl-track{height:38px;position:relative;margin:10px 0 4px;border:1px solid var(--line);border-radius:5px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(10% - 1px),var(--line) 10%)}.np-key-marker{position:absolute;top:4px;cursor:grab;transform:translateX(-50%);border:0;background:transparent;color:var(--accent);font-size:20px;line-height:24px;padding:0 4px;cursor:pointer}.np-playhead{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--fg);pointer-events:none;transform:translateX(-1px)}.np-tl-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px}.np-tl-duration{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px}.np-tl-duration input{width:58px;padding:4px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)}';
-    root.innerHTML='<h2>Línea de tiempo · Poses y articulaciones</h2><p>Coloca el personaje en una pose, añade una clave, cambia su posición y añade otra. La interpolación suaviza el movimiento entre ambas sin alterar sus ilustraciones.</p><div class="np-tl-toolbar"><button type="button" class="primary" id="np-add-key">＋ Añadir clave</button><button type="button" id="np-remove-key">− Quitar clave</button><button type="button" id="np-play">▶ Reproducir</button><button type="button" id="np-stop">■ Detener</button><label class="np-tl-easing">Transición <select id="np-easing" disabled><option value="linear">Lineal</option><option value="easeIn">Acelerar</option><option value="easeOut">Desacelerar</option><option value="easeInOut" selected>Suave</option></select></label><span class="np-tl-time" id="np-time">0.00 s</span></div><input class="np-tl-scrub" id="np-scrub" type="range" min="0" max="1200" step="1" value="0" aria-label="Posición de la línea de tiempo"><div class="np-tl-track" id="np-track" aria-label="Claves de animación"></div><div class="np-tl-meta"><span id="np-key-count">0 claves</span><label class="np-tl-duration">Duración <input id="np-duration" type="number" min="2" max="120" step="1" value="12"> s</label></div>';
+    root.innerHTML='<h2>Línea de tiempo · Poses y articulaciones</h2><p>Coloca el personaje en una pose, añade una clave, cambia su posición y añade otra. La interpolación suaviza el movimiento entre ambas sin alterar sus ilustraciones.</p><div class="np-tl-toolbar"><button type="button" class="primary" id="np-add-key">＋ Añadir clave</button><button type="button" id="np-remove-key">− Quitar clave</button><button type="button" id="np-play">▶ Reproducir</button><button type="button" id="np-stop">■ Detener</button><button type="button" id="np-add-blink">Parpadeo</button><button type="button" id="np-add-follow">Seguimiento</button><label class="np-tl-easing">Transición <select id="np-easing" disabled><option value="linear">Lineal</option><option value="easeIn">Acelerar</option><option value="easeOut">Desacelerar</option><option value="easeInOut" selected>Suave</option></select></label><span class="np-tl-time" id="np-time">0.00 s</span></div><input class="np-tl-scrub" id="np-scrub" type="range" min="0" max="1200" step="1" value="0" aria-label="Posición de la línea de tiempo"><div class="np-tl-track" id="np-track" aria-label="Claves de animación"></div><div class="np-tl-meta"><span id="np-key-count">0 claves</span><label class="np-tl-duration">Duración <input id="np-duration" type="number" min="2" max="120" step="1" value="12"> s</label></div>';
     root.prepend(style);script.insertAdjacentElement('afterend',root);
     range=root.querySelector('#np-scrub');timeLabel=root.querySelector('#np-time');track=root.querySelector('#np-track');
     playButton=root.querySelector('#np-play');keyCount=root.querySelector('#np-key-count');durationInput=root.querySelector('#np-duration');easingInput=root.querySelector('#np-easing');
     range.addEventListener('input',()=>setPlayhead(Number(range.value)/100,true));
     root.querySelector('#np-add-key').addEventListener('click',addKey);
     root.querySelector('#np-remove-key').addEventListener('click',removeKey);
+    root.querySelector('#np-add-blink').addEventListener('click',()=>{noteAction(addBlink(),'Parpadeo añadido.','No se pudo añadir el parpadeo.');});
+    root.querySelector('#np-add-follow').addEventListener('click',()=>{noteAction(addFollowThrough(),'Seguimiento añadido. Crea un sobrepaso y asentamiento.','Añade primero una pose anterior y una pose actual.');});
     playButton.addEventListener('click',play);
     root.querySelector('#np-stop').addEventListener('click',()=>{stop();setPlayhead(0,true);});
     durationInput.addEventListener('change',()=>{duration=clamp(Number(durationInput.value)||12,2,120);durationInput.value=String(duration);setPlayhead(playhead,false);changed();});
     easingInput.addEventListener('change',()=>{const key=keys.find(item=>Math.abs(item.time-playhead)<.02);if(!key)return;window.__projectHistory?.begin?.();key.easing=easingInput.value;changed();window.__projectHistory?.end?.();});
     bindTrackPointer();renderTrack();
   }
-  window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,composeOverlay:composeOverlay,getPlayhead:()=>playhead,stop:stop};
+  window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,composeOverlay:composeOverlay,addBlink:addBlink,addFollowThrough:addFollowThrough,getPlayhead:()=>playhead,stop:stop};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI,{once:true});else buildUI();
 })();
