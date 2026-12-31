@@ -48,6 +48,7 @@
     timeline: window.__timeline?.export?.() || null
   });
   const applyProject = project => {
+    window.dispatchEvent(new CustomEvent('np-scene-change', {detail:{sceneId:workspace?.activeSceneId || 'scene-1'}}));
     if (!project || project.format !== 'nada-personal-project' || project.version !== VERSION) {
       throw new Error('El archivo no es un proyecto compatible de Nada Personal.');
     }
@@ -74,6 +75,7 @@
   };
   const makeId = () => 'scene-' + (window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(16).slice(2));
   const activeScene = () => workspace?.scenes.find(scene => scene.id === workspace.activeSceneId) || null;
+  window.__projectWorkspace = { get activeSceneId(){ return workspace?.activeSceneId || 'scene-1'; } };
   const renderHistory = () => {
     const undo = document.querySelector('#history-undo');
     const redo = document.querySelector('#history-redo');
