@@ -41,7 +41,8 @@
     const keys = timeline.keys.map((key,index) => ({
       id:'clip-'+index,
       time:Number((key.time-start).toFixed(3)),
-      pose:JSON.parse(JSON.stringify(key.pose))
+      pose:JSON.parse(JSON.stringify(key.pose)),
+      easing:['linear','easeIn','easeOut','easeInOut'].includes(key.easing)?key.easing:'easeInOut'
     }));
     const clip = {id:'motion-'+Date.now()+'-'+motions.length,name,duration:Math.max(.25,end-start),keys};
     motions.push(clip);
