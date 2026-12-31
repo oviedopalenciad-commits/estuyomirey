@@ -14,11 +14,11 @@ La rama `feature/claude-editor-scenes-workspace`, PR #7, incorpora:
 - Guardado local automático, importación/exportación del espacio de trabajo y compatibilidad con proyectos individuales anteriores.
 - Historial de deshacer/rehacer por escena, incluidos Ctrl/Cmd+Z y Ctrl/Cmd+Y.
 - Arrastre de muñecas con cinemática inversa de dos segmentos para ajustar hombro y codo.
-- Timeline con interpolación Hermite, simulación de resortes a pasos fijos y marcadores de clave arrastrables.
+- Timeline con interpolación Hermite, simulación de resortes a pasos fijos, marcadores de clave arrastrables y transiciones configurables por fotograma.
 - Biblioteca local de movimientos reutilizables; guardar una secuencia e insertarla en otra posición desplaza las claves posteriores.
 - Se conservan los recursos visuales, los controles de expresión/gestos, la voz, el audio y la grabación audiovisual que ya tenía el editor base.
 
-**Verificación automatizada:** commit `86f09f7`, compilación aprobada y 13/13 pruebas E2E aprobadas en Chromium. Esto verifica los flujos automatizados descritos; no sustituye una revisión visual manual del movimiento y de las ilustraciones.
+**Verificación automatizada:** commit `5ceac5b`, compilación aprobada y 14/14 pruebas E2E aprobadas en Chromium. Esto verifica los flujos automatizados descritos; no sustituye una revisión visual manual del movimiento y de las ilustraciones.
 
 ## Trabajo pendiente antes de considerar completa la integración
 
