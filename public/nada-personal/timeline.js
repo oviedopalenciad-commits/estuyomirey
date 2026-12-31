@@ -6,7 +6,7 @@
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
   const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','x'];
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
-  let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
+  let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,simulationTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
   const springKeys=['torso','cabeza','hombro_izq','hombro_der'];
   const FIXED_STEP=1/120;
@@ -124,8 +124,8 @@
     lastTick=now;accumulator+=delta;
     setPlayhead(value,false);
     while(accumulator>=FIXED_STEP){
-      startTime=Math.min(startTime+FIXED_STEP,duration);
-      poseAt(startTime,FIXED_STEP);
+      simulationTime=Math.min(simulationTime+FIXED_STEP,duration);
+      poseAt(simulationTime,FIXED_STEP);
       accumulator-=FIXED_STEP;
     }
     if(value>=duration){
@@ -139,7 +139,7 @@
     if(playing){stop();return;}
     document.querySelector('#stop')&&document.querySelector('#stop').click();
     previousAuto=api().S.auto;api().S.auto=false;resetSprings();playing=true;
-    startTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
+    startTime=playhead;simulationTime=playhead;startedAt=performance.now();playButton.textContent='Ⅱ Pausar';
     raf=requestAnimationFrame(tick);
   }
   function exportData(){return {version:1,duration:duration,keys:clone(keys)};}
