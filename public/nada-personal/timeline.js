@@ -87,39 +87,6 @@
       marker.title='Clave '+(index+1)+' · '+key.time.toFixed(2)+' s';
       marker.setAttribute('aria-label',marker.title);marker.textContent='◆';
       marker.style.touchAction='none';
-      marker.addEventListener('pointerdown',event=>{
-        draggingKey=key;suppressMarkerClick=false;
-        window.__projectHistory?.begin?.();
-        try{marker.setPointerCapture(event.pointerId);}catch(_){}
-        event.preventDefault();event.stopPropagation();
-      });
-      marker.addEventListener('pointermove',event=>{
-        if(draggingKey!==key)return;
-        const rect=track.getBoundingClientRect(),ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
-        const indexNow=keys.indexOf(key),low=indexNow>0?keys[indexNow-1].time+.02:0;
-        const high=indexNow<keys.length-1?keys[indexNow+1].time-.02:duration;
-        key.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
-        playhead=key.time;
-        if(range)range.value=String(Math.round(playhead*100));
-        if(timeLabel)timeLabel.textContent=playhead.toFixed(2)+' s';
-        marker.style.left=(key.time/Math.max(1,duration)*100)+'%';
-        const cursor=track.querySelector('.np-playhead');
-        if(cursor)cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';
-        poseAt(playhead);
-        suppressMarkerClick=true;
-        event.preventDefault();
-      });
-      const finish=event=>{
-        if(draggingKey!==key)return;
-        const moved=suppressMarkerClick;
-        draggingKey=null;
-        if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
-        window.__projectHistory?.end?.();
-        event.stopPropagation();
-      };
-      marker.addEventListener('pointerup',finish);
-      marker.addEventListener('pointercancel',finish);
-      marker.addEventListener('lostpointercapture',finish);
       marker.addEventListener('click',()=>{
         if(suppressMarkerClick){suppressMarkerClick=false;return;}
         setPlayhead(key.time,true);
@@ -129,6 +96,47 @@
     const cursor=document.createElement('span');cursor.className='np-playhead';
     cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';track.append(cursor);
     if(keyCount)keyCount.textContent=keys.length+' claves';
+  }
+  function bindTrackPointer(){
+    if(!track||track.dataset.dragBound)return;
+    track.dataset.dragBound='true';
+    track.addEventListener('pointerdown',event=>{
+      const marker=event.target instanceof Element?event.target.closest('.np-key-marker'):null;
+      if(!marker)return;
+      const index=Array.from(track.querySelectorAll('.np-key-marker')).indexOf(marker);
+      if(index<0||!keys[index])return;
+      draggingKey=keys[index];suppressMarkerClick=false;
+      window.__projectHistory?.begin?.();
+      try{track.setPointerCapture(event.pointerId);}catch(_){}
+      event.preventDefault();
+    },true);
+    track.addEventListener('pointermove',event=>{
+      if(!draggingKey)return;
+      const rect=track.getBoundingClientRect(),ratio=clamp((event.clientX-rect.left)/rect.width,0,1);
+      const index=keys.indexOf(draggingKey),low=index>0?keys[index-1].time+.02:0;
+      const high=index<keys.length-1?keys[index+1].time-.02:duration;
+      draggingKey.time=Number(clamp(ratio*duration,low,Math.max(low,high)).toFixed(3));
+      playhead=draggingKey.time;
+      if(range)range.value=String(Math.round(playhead*100));
+      if(timeLabel)timeLabel.textContent=playhead.toFixed(2)+' s';
+      const marker=Array.from(track.querySelectorAll('.np-key-marker'))[index];
+      if(marker)marker.style.left=(draggingKey.time/Math.max(1,duration)*100)+'%';
+      const cursor=track.querySelector('.np-playhead');
+      if(cursor)cursor.style.left=(playhead/Math.max(1,duration)*100)+'%';
+      poseAt(playhead);
+      suppressMarkerClick=true;
+      event.preventDefault();
+    },true);
+    const finish=event=>{
+      if(!draggingKey)return;
+      const moved=suppressMarkerClick;
+      draggingKey=null;
+      if(moved){keys.sort((a,b)=>a.time-b.time);renderTrack();changed();}
+      window.__projectHistory?.end?.();
+    };
+    track.addEventListener('pointerup',finish,true);
+    track.addEventListener('pointercancel',finish,true);
+    track.addEventListener('lostpointercapture',finish,true);
   }
   function setPlayhead(value,apply){
     playhead=clamp(Number(value)||0,0,duration);
@@ -220,7 +228,7 @@
     playButton.addEventListener('click',play);
     root.querySelector('#np-stop').addEventListener('click',()=>{stop();setPlayhead(0,true);});
     durationInput.addEventListener('change',()=>{duration=clamp(Number(durationInput.value)||12,2,120);durationInput.value=String(duration);setPlayhead(playhead,false);changed();});
-    renderTrack();
+    bindTrackPointer();renderTrack();
   }
   window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,getPlayhead:()=>playhead,stop:stop};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI,{once:true});else buildUI();
