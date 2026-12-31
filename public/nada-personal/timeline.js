@@ -199,6 +199,42 @@
     setPlayhead(start,true);renderTrack();changed();
     return true;
   }
+  function sampleSet(list,time){
+    if(!list.length)return null;
+    if(time<=list[0].time)return clone(list[0].pose);
+    if(time>=list[list.length-1].time)return clone(list[list.length-1].pose);
+    let i=0;while(i<list.length-1&&list[i+1].time<time)i++;
+    const left=list[i],right=list[i+1],span=Math.max(.001,right.time-left.time),t=clamp((time-left.time)/span,0,1);
+    const state=clone(t<.5?left.pose.state:right.pose.state),manual={},names=new Set([...Object.keys(left.pose.manual||{}),...Object.keys(right.pose.manual||{})]);
+    for(const name of names){const a=numeric(left.pose.manual?.[name])?left.pose.manual[name]:0,b=numeric(right.pose.manual?.[name])?right.pose.manual[name]:0;manual[name]=a+(b-a)*t;}
+    return {state,manual};
+  }
+  function composeOverlay(clip,at,channel){
+    if(!clip||!Array.isArray(clip.keys)||!clip.keys.length||!['face','upper','lower','all'].includes(channel))return false;
+    const start=clamp(numeric(at)?at:playhead,0,duration),source=clip.keys.filter(k=>numeric(k.time)&&k.pose?.state&&k.pose?.manual).map(k=>({time:k.time,pose:clone(k.pose),easing:k.easing||'easeInOut'})).sort((a,b)=>a.time-b.time);
+    if(!source.length)return false;
+    const base=keys.length?keys.map(k=>({time:k.time,pose:clone(k.pose),easing:k.easing})): [{time:0,pose:capture(),easing:'easeInOut'}];
+    const clipEnd=source[source.length-1].time, times=[...new Set([...base.map(k=>k.time),...source.map(k=>start+k.time),start,start+clipEnd])].filter(t=>t>=0&&t<=Math.max(duration,start+clipEnd+1)).sort((a,b)=>a-b);
+    const stateGroups={face:['expr'],upper:['arms','handL','handR','sh','torso','head'],lower:['legs','x']};
+    const manualGroups={face:[],upper:['brazo_izq','codo_izq','brazo_der','codo_der','hombro_izq','hombro_der','torso','cabeza'],lower:[]};
+    const merged=times.map((time,index)=>{
+      const pose=sampleSet(base,time)||clone(base[0].pose),local=time-start;
+      if(local>=0&&local<=clipEnd){
+        const overlay=sampleSet(source,local);
+        if(overlay){
+          const groups=channel==='all'?['face','upper','lower']:[channel];
+          for(const group of groups){
+            for(const key of stateGroups[group])if(Object.prototype.hasOwnProperty.call(overlay.state,key))pose.state[key]=clone(overlay.state[key]);
+            for(const key of manualGroups[group])if(Object.prototype.hasOwnProperty.call(overlay.manual,key))pose.manual[key]=overlay.manual[key];
+          }
+        }
+      }
+      return {id:'mix-'+Date.now()+'-'+index,time:Number(time.toFixed(3)),pose,easing:'easeInOut'};
+    });
+    keys=merged;duration=clamp(Math.max(duration,start+clipEnd+1),2,120);
+    if(durationInput)durationInput.value=String(duration);
+    setPlayhead(start,true);changed();return true;
+  }
   function exportData(){return {version:1,duration:duration,keys:clone(keys)};}
   function importData(data){
     if(!data||data.version!==1||!Array.isArray(data.keys))return;
