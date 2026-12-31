@@ -262,6 +262,6 @@
     easingInput.addEventListener('change',()=>{const key=keys.find(item=>Math.abs(item.time-playhead)<.02);if(!key)return;window.__projectHistory?.begin?.();key.easing=easingInput.value;changed();window.__projectHistory?.end?.();});
     bindTrackPointer();renderTrack();
   }
-  window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,getPlayhead:()=>playhead,stop:stop};
+  window.__timeline={export:exportData,import:importData,addKey:addKey,insert:insertClip,composeOverlay:composeOverlay,getPlayhead:()=>playhead,stop:stop};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildUI,{once:true});else buildUI();
 })();
