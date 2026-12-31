@@ -94,11 +94,11 @@ test("saved motion can be composed over selected body channels", async ({ page }
   await page.locator('[data-tab="guion"]').click();
   await page.evaluate(() => {
     const a = (window as any).__anim, t = (window as any).__timeline;
-    a.run("expresion sorprendido", true);
+    a.run("expresion sorprendido", true);a.S.man.parpado=100;
     t.addKey();
     const range = document.querySelector<HTMLInputElement>("#np-scrub")!;
     range.value = "100"; range.dispatchEvent(new Event("input", { bubbles: true }));
-    a.run("expresion triste", true); t.addKey();
+    a.run("expresion triste", true);a.S.man.parpado=0;t.addKey();
   });
   await page.waitForFunction(() => Boolean((window as any).__motionLibrary?.loaded));
   await page.waitForTimeout(250);
@@ -111,4 +111,6 @@ test("saved motion can be composed over selected body channels", async ({ page }
   expect(result.keys.length).toBeGreaterThanOrEqual(2);
   expect(result.keys.some((key: any) => key.pose.state.expr === "sorprendido")).toBe(true);
   expect(result.keys.some((key: any) => key.pose.state.expr === "triste")).toBe(true);
+  expect(result.keys.some((key: any) => key.pose.manual.parpado === 100)).toBe(true);
+  expect(result.keys.some((key: any) => key.pose.manual.parpado === 0)).toBe(true);
 });
