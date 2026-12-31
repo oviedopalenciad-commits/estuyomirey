@@ -5,6 +5,7 @@ test("the Claude animator is the active application", async ({ page }) => {
   await expect(page).toHaveURL(/\/nada-personal\/index\.html$/);
   await expect(page).toHaveTitle(/Animador Nada Personal/);
   await expect(page.locator("#stage")).toBeVisible();
+  await expect(page.locator(".return-mirey")).toHaveCount(0);
   await page.waitForFunction(() => Boolean((window as any).__anim?.ready));
   await expect(page.locator('[role="tab"]')).toHaveCount(9);
   await expect(page.locator("#p-hablar")).toBeVisible();
