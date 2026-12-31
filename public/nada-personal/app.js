@@ -708,5 +708,5 @@ function init() {
   for (const k of ['rig', 'views', 'hands', 'poses']) for (const n in A[k]) jobs.push(load(A[k][n].src).then(i => { IMG[k][n] = i; }));
   await Promise.all(jobs);
   init(); $('#loading').hidden = true; requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
-  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
+  window.__anim = { run, S, C, say, visemes, mouthCard, armGeo, MOUTH_NAMES, LETTERS, EXPR, ARMS, HEADS, TORSOS, legGeo, loadAudio, clearAudio: () => { stopAudio(); audio = null; speech = null; $('#useAudio').checked = false; }, ready: true, setNow: v => { now = v; }, refresh: mark, redraw: draw };
 })();
