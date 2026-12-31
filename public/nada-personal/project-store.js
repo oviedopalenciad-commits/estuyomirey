@@ -191,6 +191,7 @@
     const number = workspace.scenes.length + 1;
     const scene = {id:makeId(),name:'Escena ' + String(number).padStart(2,'0'),project:safeCopy(defaultProject)};
     workspace.scenes.push(scene);
+    window.dispatchEvent(new CustomEvent('np-scene-duplicate',{detail:{sourceId:source.id,targetId:scene.id}}));
     workspace.activeSceneId = scene.id;
     clearHistory();
     applyProject(scene.project);
@@ -217,6 +218,8 @@
   const deleteScene = () => {
     if (!workspace || workspace.scenes.length <= 1) return;
     const index = workspace.scenes.findIndex(scene => scene.id === workspace.activeSceneId);
+    const removed = workspace.scenes[index];
+    window.dispatchEvent(new CustomEvent('np-scene-delete',{detail:{sceneId:removed.id}}));
     workspace.scenes.splice(index, 1);
     const next = workspace.scenes[Math.min(index, workspace.scenes.length - 1)];
     workspace.activeSceneId = next.id;
