@@ -12,6 +12,9 @@
   let restoreDone = false;
   let sceneSelect = null;
   let sceneCount = null;
+  let undoStack = [];
+  let redoStack = [];
+  let historyPending = false;
 
   const safeCopy = value => JSON.parse(JSON.stringify(value));
   const mergeKnown = (target, source) => {
@@ -68,6 +71,40 @@
   };
   const makeId = () => 'scene-' + (window.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(16).slice(2));
   const activeScene = () => workspace?.scenes.find(scene => scene.id === workspace.activeSceneId) || null;
+  const renderHistory = () => {
+    const undo = document.querySelector('#history-undo');
+    const redo = document.querySelector('#history-redo');
+    if (undo) undo.disabled = undoStack.length === 0;
+    if (redo) redo.disabled = redoStack.length === 0;
+  };
+  const clearHistory = () => { undoStack = []; redoStack = []; historyPending = false; renderHistory(); };
+  const beginHistory = () => {
+    if (!api?.ready || historyPending) return;
+    historyPending = true;
+    undoStack.push(captureProject());
+    if (undoStack.length > 80) undoStack.shift();
+    redoStack = [];
+    renderHistory();
+  };
+  const endHistory = () => { if (!historyPending) return; historyPending = false; renderHistory(); saveLocal(); };
+  const undo = () => {
+    if (!undoStack.length) return;
+    redoStack.push(captureProject());
+    const previous = undoStack.pop();
+    historyPending = false;
+    applyProject(previous);
+    renderHistory();
+    saveLocal();
+  };
+  const redo = () => {
+    if (!redoStack.length) return;
+    undoStack.push(captureProject());
+    const next = redoStack.pop();
+    historyPending = false;
+    applyProject(next);
+    renderHistory();
+    saveLocal();
+  };
   const captureActiveScene = () => {
     const scene = activeScene();
     if (scene && api?.ready) scene.project = captureProject();
@@ -114,6 +151,7 @@
     if (data.scenes.length > MAX_SCENES) throw new Error('El espacio de trabajo supera el límite de ' + MAX_SCENES + ' escenas.');
     const scenes = data.scenes.filter(scene => scene && typeof scene.id === 'string' && scene.project?.format === 'nada-personal-project');
     if (!scenes.length) throw new Error('El espacio de trabajo no contiene escenas compatibles.');
+    clearHistory();
     workspace = {
       format: WORKSPACE_FORMAT,
       version: VERSION,
@@ -137,6 +175,7 @@
     const next = workspace.scenes.find(scene => scene.id === id);
     if (!next) return;
     workspace.activeSceneId = id;
+    clearHistory();
     applyProject(next.project);
     renderScenes();
     saveLocal();
@@ -148,6 +187,7 @@
     const scene = {id:makeId(),name:'Escena ' + String(number).padStart(2,'0'),project:safeCopy(defaultProject)};
     workspace.scenes.push(scene);
     workspace.activeSceneId = scene.id;
+    clearHistory();
     applyProject(scene.project);
     renderScenes();
     saveLocal();
@@ -162,6 +202,7 @@
     const scene = {id:makeId(),name:(source.name || 'Escena') + ' · copia',project:safeCopy(source.project)};
     workspace.scenes.push(scene);
     workspace.activeSceneId = scene.id;
+    clearHistory();
     applyProject(scene.project);
     renderScenes();
     saveLocal();
@@ -174,6 +215,7 @@
     workspace.scenes.splice(index, 1);
     const next = workspace.scenes[Math.min(index, workspace.scenes.length - 1)];
     workspace.activeSceneId = next.id;
+    clearHistory();
     applyProject(next.project);
     renderScenes();
     saveLocal();
@@ -208,7 +250,7 @@
     const bar = document.querySelector('.left .bar');
     const sceneBar = document.createElement('div');
     sceneBar.id = 'scene-workspace';
-    sceneBar.innerHTML = '<label for="scene-select">Escena</label><select id="scene-select" aria-label="Escena activa"></select><button type="button" id="scene-new">＋ Nueva</button><button type="button" id="scene-duplicate">Duplicar</button><button type="button" id="scene-delete">Eliminar</button><span id="scene-count"></span>';
+    sceneBar.innerHTML = '<label for="scene-select">Escena</label><select id="scene-select" aria-label="Escena activa"></select><button type="button" id="scene-new">＋ Nueva</button><button type="button" id="scene-duplicate">Duplicar</button><button type="button" id="scene-delete">Eliminar</button><span id="scene-count"></span><span class="history-separator"></span><button type="button" id="history-undo" disabled>↶ Deshacer</button><button type="button" id="history-redo" disabled>↷ Rehacer</button>';
     const style = document.createElement('style');
     style.textContent = '#scene-workspace{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--fg)}#scene-workspace label,#scene-count{font-size:12px;color:var(--muted)}#scene-workspace select{min-width:130px;max-width:220px}#scene-workspace button{font:inherit;font-size:12px;padding:6px 9px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg)}#scene-workspace button:disabled{opacity:.45;cursor:not-allowed}#scene-count{margin-left:auto}';
     sceneBar.prepend(style);
@@ -219,7 +261,34 @@
     sceneBar.querySelector('#scene-new').addEventListener('click', createScene);
     sceneBar.querySelector('#scene-duplicate').addEventListener('click', duplicateScene);
     sceneBar.querySelector('#scene-delete').addEventListener('click', deleteScene);
+    sceneBar.querySelector('#history-undo').addEventListener('click', undo);
+    sceneBar.querySelector('#history-redo').addEventListener('click', redo);
+    document.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('button[data-cmd],#np-add-key,#np-remove-key,#reset')) beginHistory();
+    }, true);
+    document.addEventListener('click', endHistory);
+    document.addEventListener('pointerdown', event => {
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.id.startsWith('j-')) beginHistory();
+    }, true);
+    document.addEventListener('pointerup', endHistory, true);
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const editable = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !editable) {
+        event.preventDefault(); event.shiftKey ? redo() : undo(); return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y' && !editable) {
+        event.preventDefault(); redo(); return;
+      }
+      if (target instanceof HTMLInputElement && target.id.startsWith('j-') && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)) beginHistory();
+    }, true);
+    document.addEventListener('keyup', event => {
+      if (event.target instanceof HTMLInputElement && event.target.id.startsWith('j-')) endHistory();
+    }, true);
     renderScenes();
+    renderHistory();
 
     const save = document.createElement('button');
     save.type = 'button'; save.id = 'project-export'; save.textContent = 'Guardar espacio de trabajo';
