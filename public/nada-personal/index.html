@@ -13,7 +13,7 @@ h2{font:800 1.05rem Alegreya,Georgia,serif;margin:14px 0 6px}
 p{margin:6px 0;color:var(--muted);max-width:62ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
 .left{position:sticky;top:env(safe-area-inset-top,0px);min-width:0;background:var(--bg);padding-block:4px;z-index:2}
-canvas#stage{display:block;width:100%;height:auto;border:2px solid var(--fg);border-radius:6px;background:#f3e2c8}
+canvas#stage{display:block;width:100%;height:auto;border:2px solid var(--fg);border-radius:6px;background:#f3e2c8}.drag-hint{margin:5px 0 9px;color:var(--muted);font-size:12px}
 canvas#stage.tall{width:auto;max-width:100%;max-height:66vh;margin-inline:auto}
 #hud{font-variant-numeric:tabular-nums;color:var(--muted);min-height:1.45em}
 #karaoke{min-height:1.45em;font-size:1.15rem;font-weight:700}
@@ -47,6 +47,7 @@ video{width:100%;border-radius:6px;margin-top:6px;max-height:50vh}
 <div class="wrap">
   <div class="left">
     <canvas id="stage" width="1280" height="720" aria-label="Escenario con el personaje"></canvas>
+    <p class="drag-hint">Arrastra la muñeca del personaje en la vista frontal para ajustar el brazo y el codo.</p>
     <div id="karaoke"></div>
     <div id="hud"></div>
     <div class="bar">
