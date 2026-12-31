@@ -4,7 +4,7 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const numeric = value => typeof value === 'number' && Number.isFinite(value);
-  const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','auto','x'];
+  const discreteKeys = ['view','pose','expr','arms','handL','handR','sh','torso','head','legs','shot','bg','x'];
   const jointLimits = { brazo_izq:[-10,180],codo_izq:[-150,150],brazo_der:[-10,180],codo_der:[-150,150],hombro_izq:[-15,28],hombro_der:[-15,28],torso:[-15,15],cabeza:[-22,22] };
   let keys=[],duration=12,playhead=0,playing=false,raf=0,startedAt=0,startTime=0,previousAuto=true;
   let root,range,timeLabel,track,playButton,keyCount,durationInput;
@@ -36,7 +36,7 @@
     if(seconds>=last.time){applyDiscrete(last.pose.state);a.S.man=clone(last.pose.manual);a.refresh&&a.refresh();return;}
     let i=0;while(i<keys.length-1&&keys[i+1].time<seconds)i++;
     const left=keys[i],right=keys[i+1],span=Math.max(.001,right.time-left.time);
-    const raw=clamp((seconds-left.time)/span,0,1),t=raw*raw*(3-2*raw);
+    const raw=clamp((seconds-left.time)/span,0,1),t=raw;
     applyDiscrete(raw<.5?left.pose.state:right.pose.state);
     const prev=keys[i-1]||null,next=keys[i+2]||null;
     const names=new Set([...Object.keys(left.pose.manual),...Object.keys(right.pose.manual)]),manual={};
